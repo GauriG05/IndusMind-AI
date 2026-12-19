@@ -1,0 +1,179 @@
+{
+  "generated_at_utc": "2026-12-17T09:03:26.625493+00:00",
+  "categories": {
+    "industrial_manuals_and_technical_documents": [
+      {
+        "dataset_name": "Improving Motor and Drive System Performance: A Sourcebook for Industry",
+        "source": "U.S. Department of Energy (DOE) - Advanced Manufacturing Office",
+        "url": "https://www.energy.gov/sites/prod/files/2014/04/f15/amo_motors_sourcebook_web.pdf",
+        "description": "Public-domain industrial sourcebook covering electric motor and drive system basics, operating conditions, motor maintenance, efficiency, and adjustable speed drives.",
+        "file_format": "PDF",
+        "license": "U.S. Government Public Domain (17 U.S.C. 105)",
+        "relevance": "High - electric motor maintenance, operating efficiency, and drive guidance",
+        "download_status": "downloaded",
+        "local_path": "data\\external\\manuals\\motors\\DOE_Motor_and_Drive_System_Sourcebook.pdf",
+        "file_size_bytes": 2084385
+      },
+      {
+        "dataset_name": "Improving Pumping System Performance: A Sourcebook for Industry (2nd Edition)",
+        "source": "U.S. Department of Energy (DOE) / National Laboratory of the Rockies (NLR OSTI Archive) & Hydraulic Institute",
+        "url": "https://www.nlr.gov/docs/fy06osti/37637.pdf",
+        "description": "Public-domain industrial sourcebook covering centrifugal pump curves, system curves, operating conditions, troubleshooting, and pumping efficiency.",
+        "file_format": "PDF",
+        "license": "U.S. Government Public Domain (17 U.S.C. 105)",
+        "relevance": "High - industrial pump operating conditions, curves, and maintenance",
+        "download_status": "cataloged_http_403_on_automated_download",
+        "local_path": null,
+        "file_size_bytes": null
+      },
+      {
+        "dataset_name": "ABB IEC Low Voltage Motor Manuals Portal",
+        "source": "ABB Public Technical Documentation Portal",
+        "url": "https://global.abb/topic/abbvm/en/support/manuals",
+        "description": "Official ABB portal for IEC low-voltage motor installation, operation, and maintenance manuals.",
+        "file_format": "PDF (Manufacturer Portal)",
+        "license": "Manufacturer Proprietary (Public Reference Portal - manual review required before redistribution)",
+        "relevance": "High - matches existing ABB Low Voltage Motor Manual in data/raw/motors",
+        "download_status": "cataloged_not_downloaded",
+        "local_path": null,
+        "file_size_bytes": null
+      },
+      {
+        "dataset_name": "Grundfos Product Center Documentation Portal",
+        "source": "Grundfos Public Technical Documentation Portal",
+        "url": "https://www.grundfos.com/",
+        "description": "Official Grundfos portal hosting CR/CRI/CRN centrifugal pump installation and service manuals.",
+        "file_format": "PDF (Manufacturer Portal)",
+        "license": "Manufacturer Proprietary (Public Reference Portal - manual review required before redistribution)",
+        "relevance": "High - matches existing Grundfos pump manuals in data/raw/pumps",
+        "download_status": "cataloged_not_downloaded",
+        "local_path": null,
+        "file_size_bytes": null
+      },
+      {
+        "dataset_name": "Siemens Industry Online Support (SIOS) Portal",
+        "source": "Siemens Public Technical Documentation Portal",
+        "url": "https://support.industry.siemens.com/",
+        "description": "Official Siemens portal for SIMOTICS motors, transformers, switchgear, and automation manuals.",
+        "file_format": "PDF (Manufacturer Portal)",
+        "license": "Manufacturer Proprietary (Public Reference Portal - manual review required before redistribution)",
+        "relevance": "High - matches Siemens SIMOTICS motor manual in data/raw/motors",
+        "download_status": "cataloged_not_downloaded",
+        "local_path": null,
+        "file_size_bytes": null
+      },
+      {
+        "dataset_name": "WEG Global Download Center",
+        "source": "WEG Public Technical Documentation Portal",
+        "url": "https://static.weg.net/medias/downloadcenter/",
+        "description": "Official WEG download portal for low- and high-voltage induction motor manuals.",
+        "file_format": "PDF (Manufacturer Portal)",
+        "license": "Manufacturer Proprietary (Public Reference Portal - manual review required before redistribution)",
+        "relevance": "High - matches WEG motor manual in data/raw/motors",
+        "download_status": "cataloged_not_downloaded",
+        "local_path": null,
+        "file_size_bytes": null
+      }
+    ],
+    "predictive_maintenance_datasets": [
+      {
+        "dataset_name": "AI4I 2020 Predictive Maintenance Dataset",
+        "source": "UCI Machine Learning Repository (ID 601, DOI: 10.24432/C5HS5C)",
+        "url": "https://archive.ics.uci.edu/static/public/601/data.csv",
+        "description": "10,000-row industrial milling predictive maintenance dataset with air/process temperatures, rotational speed, torque, tool wear, and 5 failure mode labels (TWF, HDF, PWF, OSF, RNF).",
+        "file_format": "CSV",
+        "license": "CC BY 4.0",
+        "relevance": "High - industrial equipment failure modes and operating parameter monitoring",
+        "download_status": "downloaded",
+        "local_path": "data\\external\\datasets\\predictive_maintenance\\ai4i2020_predictive_maintenance.csv",
+        "file_size_bytes": 518125
+      },
+      {
+        "dataset_name": "Vibrations Signals of a Ball Bearing Fault During Different Operating Conditions",
+        "source": "Zenodo (Record 16842422)",
+        "url": "https://zenodo.org/api/records/16842422/files/Machines_Data.csv/content",
+        "description": "Labeled ball bearing vibration metrics dataset (v-RMS, a-RMS, a-Peak, Temperature, Crest Factor) across operational and lubrication/grease states.",
+        "file_format": "CSV",
+        "license": "CC BY 4.0",
+        "relevance": "High - rotating machinery bearing vibration and lubrication fault diagnosis",
+        "download_status": "downloaded",
+        "local_path": "data\\external\\datasets\\predictive_maintenance\\ball_bearing_vibration_metrics.csv",
+        "file_size_bytes": 3828647
+      },
+      {
+        "dataset_name": "CIRA Centrifugal Pump Dataset (Unit A Sample: A_2024-04-10.csv)",
+        "source": "Zenodo (DOI: 10.5281/zenodo.15301820)",
+        "url": "https://zenodo.org/api/records/15301820/files/A_2024-04-10.csv/content",
+        "description": "Industrial centrifugal pump IIoT sensor dataset from CIRA measuring motor/pump vibrational velocity, peak acceleration, contact/casing temperatures, and outlet pressure.",
+        "file_format": "CSV",
+        "license": "CC BY 4.0",
+        "relevance": "High - centrifugal pump condition monitoring aligned with pump manuals",
+        "download_status": "downloaded",
+        "local_path": "data\\external\\datasets\\predictive_maintenance\\cira_centrifugal_pump_A_2024-04-10.csv",
+        "file_size_bytes": 985538
+      },
+      {
+        "dataset_name": "Condition Monitoring of Hydraulic Systems",
+        "source": "UCI Machine Learning Repository (ID 447, DOI: 10.24432/C5CW21)",
+        "url": "https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems",
+        "description": "Multi-sensor hydraulic test rig dataset (2,205 load cycles) tracking cooler, valve, internal pump leakage, and accumulator conditions.",
+        "file_format": "TXT/ZIP (Multi-sensor time series)",
+        "license": "CC BY 4.0",
+        "relevance": "High - pump leakage and hydraulic fault diagnosis",
+        "download_status": "cataloged_not_downloaded",
+        "local_path": null,
+        "file_size_bytes": null
+      },
+      {
+        "dataset_name": "MetroPT-3 Dataset",
+        "source": "UCI Machine Learning Repository (ID 791)",
+        "url": "https://archive.ics.uci.edu/dataset/791/metropt+3+dataset",
+        "description": "Large-scale 1Hz multivariate time-series dataset (1.5M+ rows) from an Air Production Unit compressor.",
+        "file_format": "CSV",
+        "license": "CC BY 4.0",
+        "relevance": "Medium-High - industrial compressor predictive maintenance (large file; cataloged only)",
+        "download_status": "cataloged_not_downloaded",
+        "local_path": null,
+        "file_size_bytes": null
+      }
+    ],
+    "evaluation_qa_datasets": [
+      {
+        "dataset_name": "nvidia/TechQA-RAG-Eval",
+        "source": "Hugging Face Datasets",
+        "url": "https://huggingface.co/datasets/nvidia/TechQA-RAG-Eval/resolve/main/train.json",
+        "description": "Technical support question-answering evaluation dataset derived from TechQA, formatted for technical document retrieval and QA evaluation.",
+        "file_format": "JSON",
+        "license": "Apache-2.0",
+        "relevance": "High - technical documentation question-answering evaluation benchmark",
+        "download_status": "downloaded",
+        "local_path": "data\\external\\datasets\\evaluation_qa\\techqa_rag_eval_train.json",
+        "file_size_bytes": 4019332
+      },
+      {
+        "dataset_name": "PrimeQA/TechQA",
+        "source": "Hugging Face Datasets",
+        "url": "https://huggingface.co/datasets/PrimeQA/TechQA",
+        "description": "Full IBM Technotes and technical support question-answering benchmark.",
+        "file_format": "TAR.GZ / JSON",
+        "license": "Apache-2.0",
+        "relevance": "High - full technical QA corpus (cataloged; subset downloaded via TechQA-RAG-Eval)",
+        "download_status": "cataloged_not_downloaded",
+        "local_path": null,
+        "file_size_bytes": null
+      },
+      {
+        "dataset_name": "rubentito/mp-docvqa (Multipage DocVQA)",
+        "source": "Hugging Face Datasets",
+        "url": "https://huggingface.co/datasets/rubentito/mp-docvqa",
+        "description": "Multi-page document visual question answering benchmark sourced from industry documents.",
+        "file_format": "Parquet / Images",
+        "license": "MIT / Research Benchmark (verify dataset card terms)",
+        "relevance": "Medium-High - multi-page industrial document understanding benchmark",
+        "download_status": "cataloged_not_downloaded",
+        "local_path": null,
+        "file_size_bytes": null
+      }
+    ]
+  }
+}

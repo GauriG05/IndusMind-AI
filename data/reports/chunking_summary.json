@@ -1,0 +1,20 @@
+{
+    "input_file": "data\\processed\\validated\\validated_text.jsonl",
+    "output_file": "data\\processed\\chunks\\recursive_text_chunks.jsonl",
+    "pages_processed": 1151,
+    "chunks_created": 3108,
+    "empty_pages": 0,
+    "chunk_size_limit": 1200,
+    "overlap": 200,
+    "minimum_chunk_size": 5,
+    "maximum_chunk_size": 1200,
+    "average_chunk_size": 805.11,
+    "chunks_by_category": {
+        "automation": 322,
+        "motors": 1734,
+        "pumps": 433,
+        "switchgear": 157,
+        "transformers": 462
+    },
+    "source_offsets_validated": true
+}

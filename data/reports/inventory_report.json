@@ -1,0 +1,231 @@
+{
+  "generated_at_utc": "2026-12-17T09:03:47.688652+00:00",
+  "total_files": 17,
+  "total_size_mb": 186.816,
+  "total_pdf_pages": 1185,
+  "counts_by_format": {
+    "PDF": 13,
+    "JSON": 1,
+    "CSV": 3
+  },
+  "counts_by_category": {
+    "automation": 1,
+    "motors": 5,
+    "pumps": 4,
+    "switchgear": 1,
+    "transformers": 2,
+    "evaluation_qa": 1,
+    "predictive_maintenance": 3
+  },
+  "counts_by_collection": {
+    "raw": 12,
+    "external_manuals": 1,
+    "external_datasets": 4
+  },
+  "files": [
+    {
+      "document_id": "automation__schneider_automation_control_essentials_catalogue_2026__050de3b7",
+      "filename": "Schneider_Automation_Control_Essentials_Catalogue_2026.pdf",
+      "file_format": "PDF",
+      "file_size_bytes": 67575259,
+      "file_size_mb": 64.445,
+      "category": "automation",
+      "page_count": 120,
+      "source_folder": "data/raw/automation",
+      "source_file": "data/raw/automation/Schneider_Automation_Control_Essentials_Catalogue_2026.pdf",
+      "source_collection": "raw"
+    },
+    {
+      "document_id": "motors__abb_low_voltage_motor_manual__fd64f17b",
+      "filename": "ABB_Low_Voltage_Motor_Manual.pdf",
+      "file_format": "PDF",
+      "file_size_bytes": 5488716,
+      "file_size_mb": 5.234,
+      "category": "motors",
+      "page_count": 272,
+      "source_folder": "data/raw/motors",
+      "source_file": "data/raw/motors/ABB_Low_Voltage_Motor_Manual.pdf",
+      "source_collection": "raw"
+    },
+    {
+      "document_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2",
+      "filename": "Nidec_Leroy_Somer_Three_Phase_Induction_Motor_Manual.pdf",
+      "file_format": "PDF",
+      "file_size_bytes": 12844925,
+      "file_size_mb": 12.25,
+      "category": "motors",
+      "page_count": 56,
+      "source_folder": "data/raw/motors",
+      "source_file": "data/raw/motors/Nidec_Leroy_Somer_Three_Phase_Induction_Motor_Manual.pdf",
+      "source_collection": "raw"
+    },
+    {
+      "document_id": "motors__siemens_simotics_lv_motor_manual__2f9212ac",
+      "filename": "Siemens_SIMOTICS_LV_Motor_Manual.pdf",
+      "file_format": "PDF",
+      "file_size_bytes": 4104548,
+      "file_size_mb": 3.914,
+      "category": "motors",
+      "page_count": 134,
+      "source_folder": "data/raw/motors",
+      "source_file": "data/raw/motors/Siemens_SIMOTICS_LV_Motor_Manual.pdf",
+      "source_collection": "raw"
+    },
+    {
+      "document_id": "motors__weg_low_high_voltage_motors_manual__2f3b7559",
+      "filename": "WEG_Low_High_Voltage_Motors_Manual.pdf",
+      "file_format": "PDF",
+      "file_size_bytes": 157149,
+      "file_size_mb": 0.15,
+      "category": "motors",
+      "page_count": 2,
+      "source_folder": "data/raw/motors",
+      "source_file": "data/raw/motors/WEG_Low_High_Voltage_Motors_Manual.pdf",
+      "source_collection": "raw"
+    },
+    {
+      "document_id": "pumps__grundfos_cr_cri_crn_037_75kw_installation_operating_manual__508102c9",
+      "filename": "Grundfos_CR_CRI_CRN_037_75kW_Installation_Operating_Manual.pdf",
+      "file_format": "PDF",
+      "file_size_bytes": 9829983,
+      "file_size_mb": 9.375,
+      "category": "pumps",
+      "page_count": 73,
+      "source_folder": "data/raw/pumps",
+      "source_file": "data/raw/pumps/Grundfos_CR_CRI_CRN_037_75kW_Installation_Operating_Manual.pdf",
+      "source_collection": "raw"
+    },
+    {
+      "document_id": "pumps__grundfos_cr_crn_95_255_service_instructions__2df3df34",
+      "filename": "Grundfos_CR_CRN_95_255_Service_Instructions.pdf",
+      "file_format": "PDF",
+      "file_size_bytes": 20341400,
+      "file_size_mb": 19.399,
+      "category": "pumps",
+      "page_count": 32,
+      "source_folder": "data/raw/pumps",
+      "source_file": "data/raw/pumps/Grundfos_CR_CRN_95_255_Service_Instructions.pdf",
+      "source_collection": "raw"
+    },
+    {
+      "document_id": "pumps__grundfos_cr_crn_cri_crt_transport_bracket_quick_guide__762083a1",
+      "filename": "Grundfos_CR_CRN_CRI_CRT_Transport_Bracket_Quick_Guide.pdf",
+      "file_format": "PDF",
+      "file_size_bytes": 5475973,
+      "file_size_mb": 5.222,
+      "category": "pumps",
+      "page_count": 11,
+      "source_folder": "data/raw/pumps",
+      "source_file": "data/raw/pumps/Grundfos_CR_CRN_CRI_CRT_Transport_Bracket_Quick_Guide.pdf",
+      "source_collection": "raw"
+    },
+    {
+      "document_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4",
+      "filename": "KSB_GAMMA_Pump_Operation_Installation_Manual.pdf",
+      "file_format": "PDF",
+      "file_size_bytes": 4576201,
+      "file_size_mb": 4.364,
+      "category": "pumps",
+      "page_count": 62,
+      "source_folder": "data/raw/pumps",
+      "source_file": "data/raw/pumps/KSB_GAMMA_Pump_Operation_Installation_Manual.pdf",
+      "source_collection": "raw"
+    },
+    {
+      "document_id": "switchgear__schneider_rm6_switchgear_installation_manual__cfd628e6",
+      "filename": "Schneider_RM6_Switchgear_Installation_Manual.pdf",
+      "file_format": "PDF",
+      "file_size_bytes": 30956592,
+      "file_size_mb": 29.523,
+      "category": "switchgear",
+      "page_count": 120,
+      "source_folder": "data/raw/switchgear",
+      "source_file": "data/raw/switchgear/Schneider_RM6_Switchgear_Installation_Manual.pdf",
+      "source_collection": "raw"
+    },
+    {
+      "document_id": "transformers__schneider_dry_type_transformer_manual__31dfc184",
+      "filename": "Schneider_Dry_Type_Transformer_Manual.pdf",
+      "file_format": "PDF",
+      "file_size_bytes": 16935994,
+      "file_size_mb": 16.151,
+      "category": "transformers",
+      "page_count": 48,
+      "source_folder": "data/raw/transformers",
+      "source_file": "data/raw/transformers/Schneider_Dry_Type_Transformer_Manual.pdf",
+      "source_collection": "raw"
+    },
+    {
+      "document_id": "transformers__schneider_etc_oil_immersed_transformer_manual__31139bfc",
+      "filename": "Schneider_ETC_Oil_Immersed_Transformer_Manual.pdf",
+      "file_format": "PDF",
+      "file_size_bytes": 6167805,
+      "file_size_mb": 5.882,
+      "category": "transformers",
+      "page_count": 159,
+      "source_folder": "data/raw/transformers",
+      "source_file": "data/raw/transformers/Schneider_ETC_Oil_Immersed_Transformer_Manual.pdf",
+      "source_collection": "raw"
+    },
+    {
+      "document_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb",
+      "filename": "DOE_Motor_and_Drive_System_Sourcebook.pdf",
+      "file_format": "PDF",
+      "file_size_bytes": 2084385,
+      "file_size_mb": 1.988,
+      "category": "motors",
+      "page_count": 96,
+      "source_folder": "data/external/manuals/motors",
+      "source_file": "data/external/manuals/motors/DOE_Motor_and_Drive_System_Sourcebook.pdf",
+      "source_collection": "external_manuals"
+    },
+    {
+      "document_id": "evaluation_qa__techqa_rag_eval_train__c419c733",
+      "filename": "techqa_rag_eval_train.json",
+      "file_format": "JSON",
+      "file_size_bytes": 4019332,
+      "file_size_mb": 3.833,
+      "category": "evaluation_qa",
+      "page_count": null,
+      "source_folder": "data/external/datasets/evaluation_qa",
+      "source_file": "data/external/datasets/evaluation_qa/techqa_rag_eval_train.json",
+      "source_collection": "external_datasets"
+    },
+    {
+      "document_id": "predictive_maintenance__ai4i2020_predictive_maintenance__2eb7d410",
+      "filename": "ai4i2020_predictive_maintenance.csv",
+      "file_format": "CSV",
+      "file_size_bytes": 518125,
+      "file_size_mb": 0.494,
+      "category": "predictive_maintenance",
+      "page_count": null,
+      "source_folder": "data/external/datasets/predictive_maintenance",
+      "source_file": "data/external/datasets/predictive_maintenance/ai4i2020_predictive_maintenance.csv",
+      "source_collection": "external_datasets"
+    },
+    {
+      "document_id": "predictive_maintenance__ball_bearing_vibration_metrics__4efd2d97",
+      "filename": "ball_bearing_vibration_metrics.csv",
+      "file_format": "CSV",
+      "file_size_bytes": 3828647,
+      "file_size_mb": 3.651,
+      "category": "predictive_maintenance",
+      "page_count": null,
+      "source_folder": "data/external/datasets/predictive_maintenance",
+      "source_file": "data/external/datasets/predictive_maintenance/ball_bearing_vibration_metrics.csv",
+      "source_collection": "external_datasets"
+    },
+    {
+      "document_id": "predictive_maintenance__cira_centrifugal_pump_a_2024_04_10__3b88d895",
+      "filename": "cira_centrifugal_pump_A_2024-04-10.csv",
+      "file_format": "CSV",
+      "file_size_bytes": 985538,
+      "file_size_mb": 0.94,
+      "category": "predictive_maintenance",
+      "page_count": null,
+      "source_folder": "data/external/datasets/predictive_maintenance",
+      "source_file": "data/external/datasets/predictive_maintenance/cira_centrifugal_pump_A_2024-04-10.csv",
+      "source_collection": "external_datasets"
+    }
+  ]
+}

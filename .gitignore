@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment variables
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project logs and local/generated datasets
+*.log
+logs/
+data/raw/
+data/external/
+data/processed/
+
+# Track only selected summary reports (exclude detailed audit JSONs & historical duplicates)
+data/reports/*
+!data/reports/dataset_discovery.json
+!data/reports/inventory_report.csv
+!data/reports/inventory_report.json
+!data/reports/quality_report.md
+!data/reports/chunking_summary.json
+!data/reports/audit_report.md
