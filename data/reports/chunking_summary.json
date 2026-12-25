@@ -2,19 +2,58 @@
     "input_file": "data\\processed\\validated\\validated_text.jsonl",
     "output_file": "data\\processed\\chunks\\recursive_text_chunks.jsonl",
     "pages_processed": 1151,
-    "chunks_created": 3108,
+    "chunks_created": 2875,
     "empty_pages": 0,
     "chunk_size_limit": 1200,
     "overlap": 200,
     "minimum_chunk_size": 5,
     "maximum_chunk_size": 1200,
-    "average_chunk_size": 805.11,
-    "chunks_by_category": {
-        "automation": 322,
-        "motors": 1734,
-        "pumps": 433,
-        "switchgear": 157,
-        "transformers": 462
+    "average_chunk_size": 863.54,
+    "short_chunks_under_100_chars": 54,
+    "text_chunks_index_eligible": 2864,
+    "text_chunks_flagged_boilerplate": 11,
+    "boilerplate_skip_reasons": {
+        "generic_divider_label_only": 7,
+        "page_number_label_only": 4
     },
-    "source_offsets_validated": true
+    "text_chunks_with_section_heading": 2817,
+    "text_heading_sources": {
+        "none": 58,
+        "chunk_or_preceding_heading": 1900,
+        "inherited_from_previous_page": 770,
+        "page_heading": 147
+    },
+    "chunks_by_category": {
+        "automation": 319,
+        "motors": 1562,
+        "pumps": 422,
+        "switchgear": 150,
+        "transformers": 422
+    },
+    "source_offsets_validated": true,
+    "tables": {
+        "input_file": "data\\processed\\validated\\validated_tables.jsonl",
+        "output_file": "data\\processed\\chunks\\table_chunks.jsonl",
+        "tables_processed": 111,
+        "table_chunks_created": 134,
+        "minimum_chunk_size": 265,
+        "maximum_chunk_size": 1205,
+        "average_chunk_size": 718.1,
+        "oversized_single_rows": 1,
+        "table_chunks_with_section_heading": 131,
+        "chunks_by_category": {
+            "automation": 1,
+            "motors": 32,
+            "pumps": 76,
+            "switchgear": 15,
+            "transformers": 10
+        }
+    },
+    "unified_indexing": {
+        "output_file": "data\\processed\\chunks\\indexing_chunks.jsonl",
+        "total_indexable_chunks": 2998,
+        "text_chunks": 2864,
+        "table_chunks": 134,
+        "unique_chunk_ids_verified": true
+    }
 }

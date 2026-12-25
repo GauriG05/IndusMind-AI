@@ -6,13 +6,13 @@ import argparse
 import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from backend.app.core.config import get_settings
+from backend.app.config import get_settings
 from backend.app.main import run_cleaning_and_validation
-from backend.app.utils.logger import get_logger
+from backend.app.config import get_logger
 
 logger = get_logger("indusmind.validate_dataset")
 

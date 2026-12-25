@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from backend.app.cleaning.quality_validator import validate_dataset
-from backend.app.cleaning.table_cleaner import clean_extracted_pdf_tables, clean_single_table
-from backend.app.cleaning.text_cleaner import (
+from backend.app.validation import validate_dataset
+from backend.app.cleaning import clean_extracted_pdf_tables, clean_single_table
+from backend.app.cleaning import (
     clean_extracted_pdf_text,
     clean_page_text,
     detect_repeated_headers_footers,
 )
-from backend.app.pdf.table_extractor import ExtractedPDFTables, ExtractedTableRecord
-from backend.app.pdf.text_extractor import ExtractedPDFText, PageTextRecord
+from backend.app.ingestion import ExtractedPDFTables, ExtractedTableRecord
+from backend.app.ingestion import ExtractedPDFText, PageTextRecord
 
 
 def test_text_cleaning_preserves_technical_units_symbols_and_warnings() -> None:

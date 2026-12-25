@@ -1,20 +1,17 @@
-"""Dataset quality validation and reporting for cleaned text and table datasets."""
+"""Automated dataset quality validation and JSON/Markdown report generation."""
 
 from __future__ import annotations
 
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, Field
 
-from backend.app.cleaning.table_cleaner import CleanedTableRecord
-from backend.app.cleaning.text_cleaner import CleanedTextRecord
-from backend.app.pdf.table_extractor import ExtractedPDFTables
-from backend.app.pdf.text_extractor import ExtractedPDFText
-
+from backend.app.cleaning import CleanedTableRecord, CleanedTextRecord
+from backend.app.ingestion import ExtractedPDFTables, ExtractedPDFText
 
 class DocumentQualitySummary(BaseModel):
     """Per-document extraction, cleaning, and validation metrics."""

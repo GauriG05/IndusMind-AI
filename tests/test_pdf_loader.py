@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from backend.app.core.config import Settings, get_settings
-from backend.app.ingestion.document_loader import discover_pdfs
-from backend.app.pdf.pdf_loader import PDFLoadError, inspect_pdf_metadata, open_pdf_document
+from backend.app.config import Settings, get_settings
+from backend.app.ingestion import discover_pdfs
+from backend.app.ingestion import PDFLoadError, inspect_pdf_metadata, open_pdf_document
 
 
 def test_settings_paths_exist_and_resolve() -> None:

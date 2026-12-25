@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from collections import defaultdict, Counter
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CHUNK_FILE = ROOT / "data/processed/chunks/recursive_text_chunks.jsonl"
 
 chunks_by_page = defaultdict(list)

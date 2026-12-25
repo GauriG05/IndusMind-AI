@@ -15,23 +15,23 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from backend.app.core.config import get_settings
-from backend.app.ingestion.document_loader import DiscoveredDocument, discover_pdfs
-from backend.app.pdf.table_extractor import (
+from backend.app.config import get_settings
+from backend.app.ingestion import DiscoveredDocument, discover_pdfs
+from backend.app.ingestion import (
     ExtractedPDFTables,
     extract_tables_chunk_worker,
     save_extracted_tables,
 )
-from backend.app.pdf.text_extractor import (
+from backend.app.ingestion import (
     ExtractedPDFText,
     extract_text_from_pdf,
     save_extracted_text,
 )
-from backend.app.utils.logger import get_logger
+from backend.app.config import get_logger
 
 logger = get_logger("indusmind.process_pdfs")
 

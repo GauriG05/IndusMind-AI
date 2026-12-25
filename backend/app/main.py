@@ -6,18 +6,19 @@ import json
 from pathlib import Path
 from typing import Iterable
 
-from backend.app.cleaning.quality_validator import (
+from backend.app.cleaning import (
+    CleanedTableRecord,
+    CleanedTextRecord,
+    clean_extracted_pdf_tables,
+    clean_extracted_pdf_text,
+)
+from backend.app.config import Settings, get_logger, get_settings
+from backend.app.ingestion import ExtractedPDFTables, ExtractedPDFText, discover_pdfs
+from backend.app.validation import (
     DatasetQualityReport,
     save_quality_reports,
     validate_dataset,
 )
-from backend.app.cleaning.table_cleaner import CleanedTableRecord, clean_extracted_pdf_tables
-from backend.app.cleaning.text_cleaner import CleanedTextRecord, clean_extracted_pdf_text
-from backend.app.core.config import Settings, get_settings
-from backend.app.ingestion.document_loader import discover_pdfs
-from backend.app.pdf.table_extractor import ExtractedPDFTables
-from backend.app.pdf.text_extractor import ExtractedPDFText
-from backend.app.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -34,6 +35,35 @@ def _write_json(path: Path, payload: object) -> None:
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+_NON_SECTION_HEADINGS = frozenset(
+    {
+        "WARNING",
+        "DANGER",
+        "CAUTION",
+        "NOTICE",
+        "IMPORTANT",
+        "SAFETY",
+        "NOTE",
+        "NOTES",
+    }
+)
+
+
+def _select_page_section_heading(detected_headings: list[str]) -> str | None:
+    """Return the first genuine section heading on a page, ignoring safety labels."""
+    for heading in detected_headings:
+        cleaned = heading.strip()
+        if not cleaned:
+            continue
+        upper = cleaned.upper().rstrip(":!")
+        if upper in _NON_SECTION_HEADINGS or upper.startswith("HAZARD OF "):
+            continue
+        if len(cleaned) < 3:
+            continue
+        return cleaned
+    return None
+
+
 def _to_public_text_record(rec: CleanedTextRecord) -> dict:
     return {
         "document_id": rec.document_id,
@@ -46,6 +76,8 @@ def _to_public_text_record(rec: CleanedTextRecord) -> dict:
         "cleaning_status": rec.cleaning_status,
         "extraction_method": rec.extraction_method,
         "page_classification": rec.page_classification,
+        "detected_headings": rec.detected_headings,
+        "section_heading": _select_page_section_heading(rec.detected_headings),
         "review_reasons": rec.review_reasons,
         "audit_history": rec.audit_history,
     }

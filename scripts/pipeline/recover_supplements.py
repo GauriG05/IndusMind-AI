@@ -12,14 +12,14 @@ from pathlib import Path
 
 import pymupdf
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from backend.app.core.config import get_settings
-from backend.app.ingestion.document_loader import DiscoveredDocument, discover_pdfs
-from backend.app.pdf.table_extractor import ExtractedPDFTables, ExtractedTableRecord, _assess_raw_table
-from backend.app.utils.logger import get_logger
+from backend.app.config import get_settings
+from backend.app.ingestion import DiscoveredDocument, discover_pdfs
+from backend.app.ingestion import ExtractedPDFTables, ExtractedTableRecord, _assess_raw_table
+from backend.app.config import get_logger
 
 logger = get_logger("indusmind.recover_supplements")
 

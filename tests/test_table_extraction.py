@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from backend.app.core.config import get_settings
-from backend.app.ingestion.document_loader import DiscoveredDocument, build_document_id
-from backend.app.pdf.table_extractor import (
+from backend.app.config import get_settings
+from backend.app.ingestion import DiscoveredDocument, build_document_id
+from backend.app.ingestion import (
     ExtractedPDFTables,
     _assess_raw_table,
     extract_tables_from_pdf,

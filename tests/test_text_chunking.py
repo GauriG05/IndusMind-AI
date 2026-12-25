@@ -1,7 +1,7 @@
 
 import pytest
 
-from backend.app.chunking.text_chunker import (
+from backend.app.chunking import (
     SEPARATORS,
     recursive_split,
     recursive_split_with_offsets,
@@ -290,7 +290,7 @@ def test_create_chunks_offsets_match_source():
         assert original_text[start:end] == chunk["content"]
         assert end - start == len(chunk["content"])
 
-from backend.app.chunking.text_chunker import merge_small_chunks
+from backend.app.chunking import merge_small_chunks
 
 
 def test_merge_small_chunk_with_previous():

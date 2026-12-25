@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from collections import defaultdict
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 FILE = ROOT / "data/processed/chunks/recursive_text_chunks.jsonl"
 

@@ -10,13 +10,13 @@ from pathlib import Path
 
 import pandas as pd
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from backend.app.core.config import get_settings
-from backend.app.ingestion.document_loader import generate_full_inventory
-from backend.app.utils.logger import get_logger
+from backend.app.config import get_settings
+from backend.app.ingestion import generate_full_inventory
+from backend.app.config import get_logger
 
 logger = get_logger("indusmind.inventory")
 
