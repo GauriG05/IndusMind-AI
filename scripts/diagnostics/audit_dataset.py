@@ -42,6 +42,77 @@ TECH_OR_SAFETY_RE = re.compile(
 # Stage 1: Dataset Scan (former audit_dataset.py)
 # ---------------------------------------------------------------------------
 
+_NUMERIC_ANOMALY_REASONS = frozenset(
+    {
+        "mixed_decimal_separators_in_column",
+        "mixed_decimal_separators_in_table",
+        "spaced_numeric_punctuation",
+        "suspicious_ocr_digit_characters",
+    }
+)
+_ICON_GLYPHS = frozenset({"b", "n", "l", "•", "ü"})
+
+
+def _count_none_cells(rows: list[list]) -> int:
+    """Count merged/empty (None) cells across table rows."""
+    count = 0
+    for row in rows:
+        for cell in row:
+            if cell is None:
+                count += 1
+    return count
+
+
+def _classify_review_table(
+    reasons: set[str],
+    headers: list,
+    rows: list[list],
+    row_count: int,
+    col_count: int,
+) -> str:
+    """Assign a review-required table to one audit bucket using early returns."""
+    if "all_cells_empty" in reasons or "inconsistent_column_counts" in reasons:
+        return "genuine_extraction_errors"
+
+    if any(r in _NUMERIC_ANOMALY_REASONS for r in reasons):
+        return "numeric_formatting_anomalies"
+
+    # 0 data rows or 1-column boxes are usually callout/diagram frames or TOC boxes.
+    if "header_only_or_single_row_table" in reasons or "single_column_table" in reasons:
+        return "false_positive_tables"
+
+    if "high_sparse_cell_ratio" in reasons and row_count <= 3 and col_count >= 4:
+        return "false_positive_tables"
+
+    if not reasons.issubset({"incomplete_or_multi_row_header", "merged_or_null_cells_detected"}):
+        return "tables_requiring_visual_inspection"
+
+    body_nulls = _count_none_cells(rows)
+    has_header_nulls = any(c is None or c == "" for c in headers)
+    if body_nulls == 0 and has_header_nulls:
+        return "valid_multi_row_headers"
+
+    if row_count >= 2 and body_nulls > 0:
+        remaining_body_nulls = _count_none_cells(rows[1:])
+        if remaining_body_nulls == 0 and has_header_nulls:
+            return "valid_multi_row_headers"
+        return "valid_merged_cells"
+
+    return "valid_multi_row_headers"
+
+
+def _has_toc_or_icon_noise(headers: list, rows: list[list]) -> bool:
+    """Return True if a table contains TOC dot leaders or bullet-font glyph cells."""
+    headers_str = " ".join(str(h or "") for h in headers)
+    if "...." in headers_str:
+        return True
+    for row in rows:
+        for cell in row:
+            if str(cell or "").strip() in _ICON_GLYPHS:
+                return True
+    return False
+
+
 def _audit_tables(settings) -> dict:
     rev_path = settings.validated_dir / "review_required_tables.jsonl"
     val_path = settings.validated_dir / "validated_tables.jsonl"
@@ -63,52 +134,10 @@ def _audit_tables(settings) -> dict:
         headers = tab.get("headers", [])
         rows = tab.get("rows", [])
         raw = raw_by_id.get(tid, {})
-        bbox = raw.get("bbox")
         col_count = len(headers) if headers else (max((len(r) for r in rows), default=0))
         row_count = len(rows)
 
-        # Heuristic audit classification
-        if "all_cells_empty" in reasons or "inconsistent_column_counts" in reasons:
-            bucket = "genuine_extraction_errors"
-        elif any(
-            r in reasons
-            for r in (
-                "mixed_decimal_separators_in_column",
-                "mixed_decimal_separators_in_table",
-                "spaced_numeric_punctuation",
-                "suspicious_ocr_digit_characters",
-            )
-        ):
-            bucket = "numeric_formatting_anomalies"
-        elif "header_only_or_single_row_table" in reasons or "single_column_table" in reasons:
-            # 0 data rows or 1-column boxes are typically callout/diagram frames or TOC/caption boxes
-            bucket = "false_positive_tables"
-        elif "high_sparse_cell_ratio" in reasons and row_count <= 3 and col_count >= 4:
-            bucket = "false_positive_tables"
-        elif reasons.issubset({"incomplete_or_multi_row_header", "merged_or_null_cells_detected"}):
-            # Distinguish multi-row header vs merged body cells
-            body_nulls = sum(1 for r in rows for c in r if c is None)
-            # Check if row 0 has None (horizontal colspan) and row 1 looks like sub-headers
-            has_header_nulls = any(c is None or c == "" for c in headers)
-            if body_nulls == 0 and has_header_nulls:
-                bucket = "valid_multi_row_headers"
-            elif row_count >= 2 and body_nulls > 0:
-                # Check if row 1 is subheader (making header_nulls + subheader) vs body grouped cells
-                first_body_empty_ratio = (
-                    sum(1 for c in rows[0] if c is None or c == "") / max(1, len(rows[0]))
-                    if rows
-                    else 0
-                )
-                remaining_body_nulls = sum(1 for r in rows[1:] for c in r if c is None)
-                if remaining_body_nulls == 0 and has_header_nulls:
-                    bucket = "valid_multi_row_headers"
-                else:
-                    bucket = "valid_merged_cells"
-            else:
-                bucket = "valid_multi_row_headers"
-        else:
-            bucket = "tables_requiring_visual_inspection"
-
+        bucket = _classify_review_table(reasons, headers, rows, row_count, col_count)
         categories[bucket].append(
             {
                 "table_id": tid,
@@ -120,19 +149,14 @@ def _audit_tables(settings) -> dict:
                 "review_reasons": tab["review_reasons"],
                 "headers_sample": headers[:6],
                 "first_row_sample": rows[0][:6] if rows else [],
-                "bbox": bbox,
+                "bbox": raw.get("bbox"),
             }
         )
 
-    # Also check validated_tables for any hidden false positives (e.g., dot-leader TOCs, "b" icon glyphs, 1-char headers)
     suspect_validated = []
     for tab in val_tables:
-        headers_str = " ".join(str(h or "") for h in tab["headers"])
         rows = tab.get("rows", [])
-        # Detect dot leaders (....) or icon bullet glyphs ('b', 'n', 'l')
-        if "...." in headers_str or any(
-            str(c or "").strip() in {"b", "n", "l", "•", "ü"} for r in rows for c in r
-        ):
+        if _has_toc_or_icon_noise(tab["headers"], rows):
             suspect_validated.append(
                 {
                     "table_id": tab["table_id"],

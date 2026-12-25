@@ -162,6 +162,14 @@ def merge_tiny_chunks_within_final_budget(
     return merged
 
 
+def _find_first_separator_index(text: str, separators: list[str]) -> int | None:
+    """Return the index of the highest-priority non-empty separator found in text."""
+    for index, separator in enumerate(separators):
+        if separator and separator in text:
+            return index
+    return None
+
+
 def recursive_split_with_offsets(
     text: str,
     chunk_size: int,
@@ -185,13 +193,7 @@ def recursive_split_with_offsets(
     if len(text) <= chunk_size:
         return [(text, start_offset, start_offset + len(text))]
 
-    separator_index = next(
-        (
-            i for i, sep in enumerate(separators)
-            if sep and sep in text
-        ),
-        None
-    )
+    separator_index = _find_first_separator_index(text, separators)
 
     # Character-level fallback.
     if separator_index is None:

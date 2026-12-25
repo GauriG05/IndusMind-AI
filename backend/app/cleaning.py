@@ -404,14 +404,21 @@ def clean_extracted_pdf_text(
 # Table Cleaning
 # ---------------------------------------------------------------------------
 
+# European comma decimals (e.g., "12,5" or "-10,25").
 COMMA_DECIMAL_RE = re.compile(r"^[+-]?\d+,\d{1,4}$")
+# Standard dot decimals (e.g., "12.5" or "+0.75").
 DOT_DECIMAL_RE = re.compile(r"^[+-]?\d+\.\d{1,4}$")
+# Spaces accidentally inserted around decimal points or commas (e.g., "12 . 5").
 BROKEN_NUMBER_SPACE_RE = re.compile(r"\b\d+\s+[.,]\s*\d+\b|\b\d+[.,]\s+\d+\b")
+# Common OCR confusion where letters O/l/I appear inside numeric values (e.g., "1O5" or "l2.5").
 OCR_DIGIT_CONFUSION_RE = re.compile(r"\b\d+[OlI]\d+\b|\b[OlI]\d+[.,]\d+\b")
+# Long dot-leader sequences characteristic of table-of-contents lines (".....").
 DOT_LEADER_RE = re.compile(r"\.{5,}")
 ICON_BULLET_VALUES = {"b", "n", "l", "•", "ü", "o"}
+# Part-number prefixes/suffixes split across adjacent table columns (e.g., "KSB 60" | "2.1A").
 SPLIT_PREFIX_END_RE = re.compile(r"[A-Za-z]\s+\d{2}$")
 SPLIT_SUFFIX_START_RE = re.compile(r"^\d\.[.\d/]*\s+[A-Za-z]")
+# Known source-PDF glyph artifact where '≤' or '±' is mis-rendered in pressure specs (e.g., "P ± 2").
 SOURCE_SYMBOL_TYPO_RE = re.compile(r"(?:<\s*P\s*±\s*\d|\bP\s*±\s*\d)", re.IGNORECASE)
 
 

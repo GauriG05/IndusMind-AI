@@ -38,6 +38,11 @@ def archive_baseline_reports(settings) -> None:
 
 
 def _run_rapidocr_on_image(img_path: Path, min_score: float = 0.75) -> tuple[str, list[dict]]:
+    """Run local RapidOCR CLI on one rendered page image and return filtered text.
+
+    RapidOCR writes detected boxes as a Python list literal after the log marker
+    `` - RapidOCR - INFO: `` where each entry is ``[bbox, text, confidence]``.
+    """
     proc = subprocess.run(
         ["rapidocr_onnxruntime.exe", "-img", str(img_path)],
         capture_output=True,
@@ -46,24 +51,35 @@ def _run_rapidocr_on_image(img_path: Path, min_score: float = 0.75) -> tuple[str
         encoding="utf-8",
         errors="replace",
     )
+    if proc.returncode != 0:
+        logger.warning(
+            "RapidOCR exited with code %d on %s: %s",
+            proc.returncode,
+            img_path.name,
+            (proc.stderr or "").strip()[:200],
+        )
+
     combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
-    # RapidOCR logs a Python list literal after 'INFO: '
     lines_out: list[str] = []
     items_meta: list[dict] = []
     for log_line in combined.splitlines():
-        if " - RapidOCR - INFO: " in log_line:
-            payload_str = log_line.split(" - RapidOCR - INFO: ", 1)[1].strip()
-            try:
-                parsed = ast.literal_eval(payload_str)
-            except Exception:
+        if " - RapidOCR - INFO: " not in log_line:
+            continue
+        payload_str = log_line.split(" - RapidOCR - INFO: ", 1)[1].strip()
+        try:
+            parsed = ast.literal_eval(payload_str)
+        except (ValueError, SyntaxError) as exc:
+            logger.debug("Skipping non-list RapidOCR log line for %s: %s", img_path.name, exc)
+            continue
+        if not isinstance(parsed, list):
+            continue
+        for entry in parsed:
+            if not isinstance(entry, (list, tuple)) or len(entry) < 3:
                 continue
-            if isinstance(parsed, list):
-                for entry in parsed:
-                    if isinstance(entry, (list, tuple)) and len(entry) >= 3:
-                        box, text, score = entry[0], str(entry[1]).strip(), float(entry[2])
-                        if text and score >= min_score:
-                            lines_out.append(text)
-                            items_meta.append({"text": text, "confidence": round(score, 4)})
+            _, text, score = entry[0], str(entry[1]).strip(), float(entry[2])
+            if text and score >= min_score:
+                lines_out.append(text)
+                items_meta.append({"text": text, "confidence": round(score, 4)})
     return "\n".join(lines_out), items_meta
 
 

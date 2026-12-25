@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Iterable
 
+from backend.app.chunking import is_genuine_section_heading
 from backend.app.cleaning import (
     CleanedTableRecord,
     CleanedTextRecord,
@@ -35,32 +36,11 @@ def _write_json(path: Path, payload: object) -> None:
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-_NON_SECTION_HEADINGS = frozenset(
-    {
-        "WARNING",
-        "DANGER",
-        "CAUTION",
-        "NOTICE",
-        "IMPORTANT",
-        "SAFETY",
-        "NOTE",
-        "NOTES",
-    }
-)
-
-
 def _select_page_section_heading(detected_headings: list[str]) -> str | None:
     """Return the first genuine section heading on a page, ignoring safety labels."""
     for heading in detected_headings:
-        cleaned = heading.strip()
-        if not cleaned:
-            continue
-        upper = cleaned.upper().rstrip(":!")
-        if upper in _NON_SECTION_HEADINGS or upper.startswith("HAZARD OF "):
-            continue
-        if len(cleaned) < 3:
-            continue
-        return cleaned
+        if is_genuine_section_heading(heading):
+            return heading.strip()
     return None
 
 

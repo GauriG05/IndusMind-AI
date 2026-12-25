@@ -78,6 +78,96 @@ def _check_required_metadata(record: CleanedTextRecord | CleanedTableRecord) -> 
     return missing
 
 
+def _summarize_document_pages(
+    cleaned_pages: list[CleanedTextRecord],
+    text_reason_counts: Counter[str],
+) -> dict[str, int]:
+    """Validate required metadata and count page-level stats for one document."""
+    stats = {
+        "with_text": 0,
+        "empty": 0,
+        "scanned": 0,
+        "ocr": 0,
+        "validated": 0,
+        "review": 0,
+        "duplicates": 0,
+        "boilerplate_removed": 0,
+        "headings": 0,
+    }
+    for page_rec in cleaned_pages:
+        meta_errors = _check_required_metadata(page_rec)
+        if meta_errors:
+            page_rec.review_reasons.extend(meta_errors)
+            page_rec.cleaning_status = "review_required"
+
+        if page_rec.char_count > 0:
+            stats["with_text"] += 1
+        else:
+            stats["empty"] += 1
+
+        if page_rec.extraction_method.startswith("local_ocr"):
+            stats["ocr"] += 1
+        if (
+            "suspected_scanned_image" in page_rec.review_reasons
+            or "illustrated_diagram_page_no_prose" in page_rec.review_reasons
+        ):
+            stats["scanned"] += 1
+        if page_rec.is_duplicate_page:
+            stats["duplicates"] += 1
+
+        stats["boilerplate_removed"] += len(page_rec.removed_headers_footers)
+        stats["headings"] += len(page_rec.detected_headings)
+
+        if page_rec.cleaning_status == "validated":
+            stats["validated"] += 1
+        else:
+            stats["review"] += 1
+            for reason in page_rec.review_reasons:
+                text_reason_counts[reason] += 1
+    return stats
+
+
+def _summarize_document_tables(
+    cleaned_tables: list[CleanedTableRecord],
+    expected_pages: set[int],
+    total_pages: int,
+    table_reason_counts: Counter[str],
+    table_audit_counts: Counter[str],
+) -> dict[str, int]:
+    """Validate required metadata, page bounds, and count table stats for one document."""
+    stats = {
+        "validated": 0,
+        "review": 0,
+        "false_positives": 0,
+        "duplicates": 0,
+        "repeated_headers_removed": 0,
+    }
+    for tab_rec in cleaned_tables:
+        meta_errors = _check_required_metadata(tab_rec)
+        if meta_errors:
+            tab_rec.review_reasons.extend(meta_errors)
+            tab_rec.cleaning_status = "review_required"
+
+        if tab_rec.page_number not in expected_pages and total_pages > 0:
+            tab_rec.review_reasons.append("page_number_out_of_range")
+            tab_rec.cleaning_status = "review_required"
+
+        if tab_rec.is_duplicate_table:
+            stats["duplicates"] += 1
+        stats["repeated_headers_removed"] += tab_rec.repeated_header_rows_removed
+        table_audit_counts[tab_rec.audit_category] += 1
+
+        if tab_rec.cleaning_status == "validated":
+            stats["validated"] += 1
+        else:
+            stats["review"] += 1
+            if tab_rec.audit_category == "false_positive_tables":
+                stats["false_positives"] += 1
+            for reason in tab_rec.review_reasons:
+                table_reason_counts[reason] += 1
+    return stats
+
+
 def validate_dataset(
     total_pdfs_discovered: int,
     extracted_texts: list[ExtractedPDFText],
@@ -95,23 +185,7 @@ def validate_dataset(
     table_reason_counts: Counter[str] = Counter()
     table_audit_counts: Counter[str] = Counter()
     category_stats: dict[str, Counter[str]] = {}
-
-    total_pages = 0
-    pages_with_text = 0
-    empty_pages = 0
-    suspected_scanned_pages = 0
-    ocr_recovered_pages = 0
-    pages_validated = 0
-    pages_requiring_review = 0
-    total_tables_detected = 0
-    tables_validated = 0
-    tables_requiring_review = 0
-    false_positive_tables_count = 0
-    total_headers_footers_removed = 0
-    total_headings_detected = 0
-    total_duplicate_pages = 0
-    total_duplicate_tables = 0
-    total_repeated_table_headers_removed = 0
+    totals: Counter[str] = Counter()
 
     for text_doc in extracted_texts:
         doc_id = text_doc.document_id
@@ -157,103 +231,42 @@ def validate_dataset(
         if missing_pages:
             doc_issues.append(f"missing_pages:{len(missing_pages)}")
 
-        doc_pages_with_text = 0
-        doc_empty_pages = 0
-        doc_scanned_pages = 0
-        doc_ocr_pages = 0
-        doc_pages_val = 0
-        doc_pages_rev = 0
-        doc_dup_pages = 0
-        doc_bp_removed = 0
-        doc_headings = 0
-
-        for page_rec in cleaned_pages:
-            meta_errors = _check_required_metadata(page_rec)
-            if meta_errors:
-                page_rec.review_reasons.extend(meta_errors)
-                page_rec.cleaning_status = "review_required"
-
-            if page_rec.char_count > 0:
-                doc_pages_with_text += 1
-            else:
-                doc_empty_pages += 1
-
-            if page_rec.extraction_method.startswith("local_ocr"):
-                doc_ocr_pages += 1
-            if (
-                "suspected_scanned_image" in page_rec.review_reasons
-                or "illustrated_diagram_page_no_prose" in page_rec.review_reasons
-            ):
-                doc_scanned_pages += 1
-            if page_rec.is_duplicate_page:
-                doc_dup_pages += 1
-
-            doc_bp_removed += len(page_rec.removed_headers_footers)
-            doc_headings += len(page_rec.detected_headings)
-
-            if page_rec.cleaning_status == "validated":
-                doc_pages_val += 1
-            else:
-                doc_pages_rev += 1
-                for reason in page_rec.review_reasons:
-                    text_reason_counts[reason] += 1
-
-        doc_tables_val = 0
-        doc_tables_rev = 0
-        doc_false_positives = 0
-        doc_dup_tables = 0
-
-        for tab_rec in cleaned_tables:
-            meta_errors = _check_required_metadata(tab_rec)
-            if meta_errors:
-                tab_rec.review_reasons.extend(meta_errors)
-                tab_rec.cleaning_status = "review_required"
-
-            if tab_rec.page_number not in expected_set and text_doc.total_pages > 0:
-                tab_rec.review_reasons.append("page_number_out_of_range")
-                tab_rec.cleaning_status = "review_required"
-
-            if tab_rec.is_duplicate_table:
-                doc_dup_tables += 1
-            total_repeated_table_headers_removed += tab_rec.repeated_header_rows_removed
-            table_audit_counts[tab_rec.audit_category] += 1
-
-            if tab_rec.cleaning_status == "validated":
-                doc_tables_val += 1
-            else:
-                doc_tables_rev += 1
-                if tab_rec.audit_category == "false_positive_tables":
-                    doc_false_positives += 1
-                for reason in tab_rec.review_reasons:
-                    table_reason_counts[reason] += 1
-
-        total_pages += text_doc.total_pages
-        pages_with_text += doc_pages_with_text
-        empty_pages += doc_empty_pages
-        suspected_scanned_pages += doc_scanned_pages
-        ocr_recovered_pages += doc_ocr_pages
-        pages_validated += doc_pages_val
-        pages_requiring_review += doc_pages_rev
-        total_duplicate_pages += doc_dup_pages
-        total_headers_footers_removed += doc_bp_removed
-        total_headings_detected += doc_headings
+        page_stats = _summarize_document_pages(cleaned_pages, text_reason_counts)
+        table_stats = _summarize_document_tables(
+            cleaned_tables,
+            expected_set,
+            text_doc.total_pages,
+            table_reason_counts,
+            table_audit_counts,
+        )
 
         doc_table_count = len(cleaned_tables)
-        total_tables_detected += doc_table_count
-        tables_validated += doc_tables_val
-        tables_requiring_review += doc_tables_rev
-        false_positive_tables_count += doc_false_positives
-        total_duplicate_tables += doc_dup_tables
+        totals["pages"] += text_doc.total_pages
+        totals["pages_with_text"] += page_stats["with_text"]
+        totals["empty_pages"] += page_stats["empty"]
+        totals["scanned_pages"] += page_stats["scanned"]
+        totals["ocr_pages"] += page_stats["ocr"]
+        totals["pages_validated"] += page_stats["validated"]
+        totals["pages_review"] += page_stats["review"]
+        totals["duplicate_pages"] += page_stats["duplicates"]
+        totals["boilerplate_removed"] += page_stats["boilerplate_removed"]
+        totals["headings"] += page_stats["headings"]
+        totals["tables"] += doc_table_count
+        totals["tables_validated"] += table_stats["validated"]
+        totals["tables_review"] += table_stats["review"]
+        totals["false_positives"] += table_stats["false_positives"]
+        totals["duplicate_tables"] += table_stats["duplicates"]
+        totals["repeated_table_headers_removed"] += table_stats["repeated_headers_removed"]
 
         cat_counter = category_stats.setdefault(text_doc.category, Counter())
         cat_counter["documents"] += 1
         cat_counter["total_pages"] += text_doc.total_pages
-        cat_counter["pages_validated"] += doc_pages_val
-        cat_counter["pages_requiring_review"] += doc_pages_rev
+        cat_counter["pages_validated"] += page_stats["validated"]
+        cat_counter["pages_requiring_review"] += page_stats["review"]
         cat_counter["tables_detected"] += doc_table_count
-        cat_counter["tables_validated"] += doc_tables_val
-        cat_counter["tables_requiring_review"] += doc_tables_rev
-        cat_counter["false_positive_tables"] += doc_false_positives
+        cat_counter["tables_validated"] += table_stats["validated"]
+        cat_counter["tables_requiring_review"] += table_stats["review"]
+        cat_counter["false_positive_tables"] += table_stats["false_positives"]
 
         doc_summaries.append(
             DocumentQualitySummary(
@@ -264,20 +277,20 @@ def validate_dataset(
                 expected_pages=text_doc.total_pages,
                 extracted_pages=len(cleaned_pages),
                 missing_page_numbers=missing_pages,
-                pages_with_text=doc_pages_with_text,
-                empty_pages=doc_empty_pages,
-                suspected_scanned_pages=doc_scanned_pages,
-                ocr_recovered_pages=doc_ocr_pages,
-                pages_validated=doc_pages_val,
-                pages_requiring_review=doc_pages_rev,
-                duplicate_pages=doc_dup_pages,
+                pages_with_text=page_stats["with_text"],
+                empty_pages=page_stats["empty"],
+                suspected_scanned_pages=page_stats["scanned"],
+                ocr_recovered_pages=page_stats["ocr"],
+                pages_validated=page_stats["validated"],
+                pages_requiring_review=page_stats["review"],
+                duplicate_pages=page_stats["duplicates"],
                 total_tables_detected=doc_table_count,
-                tables_validated=doc_tables_val,
-                tables_requiring_review=doc_tables_rev,
-                false_positive_tables=doc_false_positives,
-                duplicate_tables=doc_dup_tables,
-                headers_footers_removed=doc_bp_removed,
-                headings_detected=doc_headings,
+                tables_validated=table_stats["validated"],
+                tables_requiring_review=table_stats["review"],
+                false_positive_tables=table_stats["false_positives"],
+                duplicate_tables=table_stats["duplicates"],
+                headers_footers_removed=page_stats["boilerplate_removed"],
+                headings_detected=page_stats["headings"],
                 text_extraction_status=text_doc.extraction_status,
                 table_extraction_status=table_status,
                 document_issues=doc_issues,
@@ -322,24 +335,24 @@ def validate_dataset(
         generated_at_utc=datetime.now(timezone.utc).isoformat(),
         total_pdfs_discovered=total_pdfs_discovered,
         total_pdfs_processed=len(extracted_texts),
-        total_pages=total_pages,
-        pages_with_extracted_text=pages_with_text,
-        empty_pages=empty_pages,
-        suspected_scanned_pages=suspected_scanned_pages,
-        ocr_recovered_pages=ocr_recovered_pages,
-        pages_validated=pages_validated,
-        pages_requiring_review=pages_requiring_review,
-        total_tables_detected=total_tables_detected,
-        tables_successfully_validated=tables_validated,
-        tables_requiring_manual_review=tables_requiring_review,
-        false_positive_tables_count=false_positive_tables_count,
+        total_pages=totals["pages"],
+        pages_with_extracted_text=totals["pages_with_text"],
+        empty_pages=totals["empty_pages"],
+        suspected_scanned_pages=totals["scanned_pages"],
+        ocr_recovered_pages=totals["ocr_pages"],
+        pages_validated=totals["pages_validated"],
+        pages_requiring_review=totals["pages_review"],
+        total_tables_detected=totals["tables"],
+        tables_successfully_validated=totals["tables_validated"],
+        tables_requiring_manual_review=totals["tables_review"],
+        false_positive_tables_count=totals["false_positives"],
         failed_extraction_records=failed_extractions,
         cleaning_statistics={
-            "repeated_headers_footers_removed": total_headers_footers_removed,
-            "headings_detected": total_headings_detected,
-            "duplicate_pages_flagged": total_duplicate_pages,
-            "duplicate_tables_flagged": total_duplicate_tables,
-            "repeated_table_header_rows_removed": total_repeated_table_headers_removed,
+            "repeated_headers_footers_removed": totals["boilerplate_removed"],
+            "headings_detected": totals["headings"],
+            "duplicate_pages_flagged": totals["duplicate_pages"],
+            "duplicate_tables_flagged": totals["duplicate_tables"],
+            "repeated_table_header_rows_removed": totals["repeated_table_headers_removed"],
         },
         review_reason_counts_text=dict(text_reason_counts),
         review_reason_counts_tables=dict(table_reason_counts),
