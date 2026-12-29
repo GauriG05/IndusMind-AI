@@ -5,6 +5,11 @@ python-dotenv>=1.0.1
 pytest>=8.2.0
 requests>=2.31.0
 
-# Embedding model
+# Embedding model & retrieval
+numpy>=2.0.0
 sentence-transformers>=5.0.0
 transformers>=4.51.0
+rank-bm25>=0.2.2
+
+# Vector database
+chromadb>=1.5.9

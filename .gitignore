@@ -30,6 +30,7 @@ logs/
 data/raw/
 data/external/
 data/processed/
+data/chroma_db/
 
 # Track only selected summary reports (exclude detailed audit JSONs & historical duplicates)
 data/reports/*
@@ -39,3 +40,5 @@ data/reports/*
 !data/reports/quality_report.md
 !data/reports/chunking_summary.json
 !data/reports/audit_report.md
+
+data/evaluation/all_candidates.json

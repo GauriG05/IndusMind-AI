@@ -1,0 +1,806 @@
+{
+  "metadata": {
+    "source_candidates_file": "C:\\Users\\gaikw\\Downloads\\IndusMind AI\\data\\evaluation\\all_candidates.json",
+    "grading_scale": {
+      "3": "Highly relevant",
+      "2": "Relevant",
+      "1": "Partially relevant",
+      "0": "Not relevant"
+    },
+    "updated_at": "2026-12-29T08:38:30.986298+00:00"
+  },
+  "queries": [
+    {
+      "query_id": "pump_vibration_001",
+      "question": "What are the causes of excessive vibration in an industrial pump?",
+      "judgments": [
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4__p53_t1_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_51_chunk_001",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_53_chunk_001",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4__p37_t1_chunk_001",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_23_chunk_003",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_37_chunk_003",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_36_chunk_001",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_54_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__grundfos_cr_cri_crn_037_75kw_installation_operating_manual__508102c9_page_24_chunk_002",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__grundfos_cr_cri_crn_037_75kw_installation_operating_manual__508102c9_page_9_chunk_002",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_67_chunk_002",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_14_chunk_002",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4__p54_t1_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_32_chunk_001",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_64_chunk_004",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__grundfos_cr_cri_crn_037_75kw_installation_operating_manual__508102c9_page_23_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "automation__schneider_automation_control_essentials_catalogue_2026__050de3b7_page_67_chunk_004",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4__p54_t1_chunk_002",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "query_id": "motor_bearing_001",
+      "question": "Why does an industrial motor bearing overheat?",
+      "judgments": [
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_57_chunk_004",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_16_chunk_005",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__siemens_simotics_lv_motor_manual__2f9212ac_page_101_chunk_004",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_19_chunk_003",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_15_chunk_002",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_46_chunk_001",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_89_chunk_002",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_16_chunk_003",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_16_chunk_004",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__siemens_simotics_lv_motor_manual__2f9212ac_page_47_chunk_002",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__siemens_simotics_lv_motor_manual__2f9212ac_page_15_chunk_001",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__siemens_simotics_lv_motor_manual__2f9212ac_page_93_chunk_003",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_21_chunk_003",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_40_chunk_001",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_18_chunk_002",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__siemens_simotics_lv_motor_manual__2f9212ac_page_93_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_45_chunk_001",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__siemens_simotics_lv_motor_manual__2f9212ac_page_87_chunk_002",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_20_chunk_004",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_45_chunk_004",
+          "relevance": 2
+        }
+      ]
+    },
+    {
+      "query_id": "pump_cavitation_001",
+      "question": "What are the common causes of pump cavitation?",
+      "judgments": [
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_54_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_14_chunk_005",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "pumps__grundfos_cr_cri_crn_037_75kw_installation_operating_manual__508102c9_page_23_chunk_002",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4__p54_t1_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_88_chunk_001",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__grundfos_cr_cri_crn_037_75kw_installation_operating_manual__508102c9_page_23_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_6_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4__p53_t1_chunk_002",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_6_chunk_001",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_51_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_53_chunk_001",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4__p51_t1_chunk_001",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_16_chunk_002",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_55_chunk_003",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_52_chunk_001",
+          "relevance": 1
+        }
+      ]
+    },
+    {
+      "query_id": "motor_power_001",
+      "question": "What causes excessive power consumption in an electric motor?",
+      "judgments": [
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_18_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_176_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_51_chunk_001",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_28_chunk_002",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_6_chunk_002",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_116_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_146_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_14_chunk_005",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_53_chunk_003",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_61_chunk_003",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_26_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_28_chunk_004",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_28_chunk_003",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_7_chunk_001",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2__p18_t1_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_266_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_7_chunk_002",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_115_chunk_004",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_13_chunk_001",
+          "relevance": 2
+        }
+      ]
+    },
+    {
+      "query_id": "motor_lubrication_001",
+      "question": "What are the recommended practices for industrial motor lubrication?",
+      "judgments": [
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_16_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_110_chunk_004",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_55_chunk_003",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_21_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_4_chunk_001",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_35_chunk_005",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_45_chunk_004",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_16_chunk_005",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_16_chunk_003",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_94_chunk_001",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_56_chunk_005",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__weg_low_high_voltage_motors_manual__2f3b7559_page_1_chunk_003",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_20_chunk_003",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_18_chunk_005",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_20_chunk_004",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_21_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_170_chunk_003",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_12_chunk_001",
+          "relevance": 0
+        }
+      ]
+    },
+    {
+      "query_id": "motor_overheating_001",
+      "question": "What causes an industrial motor to overheat?",
+      "judgments": [
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_67_chunk_002",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2__p18_t1_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_16_chunk_005",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_64_chunk_004",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_18_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__siemens_simotics_lv_motor_manual__2f9212ac_page_89_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_54_chunk_002",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_11_chunk_002",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_51_chunk_002",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__siemens_simotics_lv_motor_manual__2f9212ac_page_83_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_116_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_64_chunk_003",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_46_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_65_chunk_004",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_26_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__siemens_simotics_lv_motor_manual__2f9212ac_page_89_chunk_003",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_46_chunk_003",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_89_chunk_001",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_57_chunk_004",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_7_chunk_002",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "query_id": "pump_seal_001",
+      "question": "What are the common causes of mechanical seal failure in pumps?",
+      "judgments": [
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_29_chunk_001",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_46_chunk_001",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_27_chunk_002",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_88_chunk_001",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_50_chunk_001",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_61_chunk_001",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_47_chunk_002",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_46_chunk_004",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_51_chunk_002",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4__p61_t2_chunk_001",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_45_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_14_chunk_005",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_57_chunk_002",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "pumps__grundfos_cr_cri_crn_037_75kw_installation_operating_manual__508102c9_page_23_chunk_002",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4__p53_t1_chunk_004",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_46_chunk_001",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_6_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_22_chunk_001",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_12_chunk_002",
+          "relevance": 1
+        }
+      ]
+    },
+    {
+      "query_id": "bearing_failure_001",
+      "question": "How can bearing failure be prevented in industrial motors?",
+      "judgments": [
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_46_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_15_chunk_002",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_49_chunk_005",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_31_chunk_003",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_41_chunk_003",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_15_chunk_001",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_16_chunk_003",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_19_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_34_chunk_003",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_13_chunk_001",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_19_chunk_003",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_13_chunk_003",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_16_chunk_004",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__abb_low_voltage_motor_manual__fd64f17b_page_9_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_40_chunk_003",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__siemens_simotics_lv_motor_manual__2f9212ac_page_101_chunk_004",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "transformers__schneider_etc_oil_immersed_transformer_manual__31139bfc_page_147_chunk_003",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_36_chunk_003",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "motors__nidec_leroy_somer_three_phase_induction_motor_manual__4caa9af2_page_19_chunk_002",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "query_id": "pump_pressure_001",
+      "question": "What causes low discharge pressure in a centrifugal pump?",
+      "judgments": [
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_51_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_51_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_52_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__grundfos_cr_cri_crn_037_75kw_installation_operating_manual__508102c9_page_23_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_26_chunk_002",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4__p52_t1_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4__p53_t1_chunk_003",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_24_chunk_001",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4__p51_t1_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_54_chunk_001",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_26_chunk_001",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_53_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_54_chunk_002",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_24_chunk_002",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_52_chunk_002",
+          "relevance": 3
+        }
+      ]
+    },
+    {
+      "query_id": "pump_reliability_001",
+      "question": "What maintenance practices improve industrial pump reliability?",
+      "judgments": [
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_14_chunk_003",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_25_chunk_001",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_34_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_64_chunk_004",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_33_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_35_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_9_chunk_002",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_27_chunk_003",
+          "relevance": 1
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_57_chunk_003",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_33_chunk_003",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_61_chunk_005",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_40_chunk_002",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_67_chunk_002",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_38_chunk_001",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_61_chunk_004",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_9_chunk_001",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_64_chunk_003",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_36_chunk_002",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "motors__doe_motor_and_drive_system_sourcebook__f138aefb_page_63_chunk_004",
+          "relevance": 0
+        },
+        {
+          "chunk_id": "pumps__ksb_gamma_pump_operation_installation_manual__494ef1b4_page_38_chunk_002",
+          "relevance": 3
+        }
+      ]
+    }
+  ]
+}

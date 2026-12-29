@@ -1,0 +1,339 @@
+Loading retrieval candidates and ground truth...
+Candidate questions: 10
+Judged questions: 10
+
+Question: What are the causes of excessive vibration in an industrial pump?
+Query ID: pump_vibration_001
+Judged chunks: 18
+
+SEMANTIC
+Precision@5: 0.8000
+Recall@5:    0.3333
+MRR@5:       1.0000
+nDCG@5:      0.5657
+Coverage@5:  1.0000
+
+BM25
+Precision@5: 0.6000
+Recall@5:    0.2500
+MRR@5:       1.0000
+nDCG@5:      0.3836
+Coverage@5:  1.0000
+
+HYBRID
+Precision@5: 0.8000
+Recall@5:    0.3333
+MRR@5:       1.0000
+nDCG@5:      0.4705
+Coverage@5:  1.0000
+
+RERANKER
+Precision@5: 1.0000
+Recall@5:    0.4167
+MRR@5:       1.0000
+nDCG@5:      0.5120
+Coverage@5:  1.0000
+
+Question: Why does an industrial motor bearing overheat?
+Query ID: motor_bearing_001
+Judged chunks: 20
+
+SEMANTIC
+Precision@5: 0.8000
+Recall@5:    0.3077
+MRR@5:       1.0000
+nDCG@5:      0.5332
+Coverage@5:  1.0000
+
+BM25
+Precision@5: 0.6000
+Recall@5:    0.2308
+MRR@5:       0.5000
+nDCG@5:      0.3147
+Coverage@5:  1.0000
+
+HYBRID
+Precision@5: 0.6000
+Recall@5:    0.2308
+MRR@5:       1.0000
+nDCG@5:      0.5853
+Coverage@5:  1.0000
+
+RERANKER
+Precision@5: 0.8000
+Recall@5:    0.3077
+MRR@5:       1.0000
+nDCG@5:      0.6813
+Coverage@5:  1.0000
+
+Question: What are the common causes of pump cavitation?
+Query ID: pump_cavitation_001
+Judged chunks: 15
+
+SEMANTIC
+Precision@5: 1.0000
+Recall@5:    0.4167
+MRR@5:       1.0000
+nDCG@5:      0.8748
+Coverage@5:  1.0000
+
+BM25
+Precision@5: 0.8000
+Recall@5:    0.3333
+MRR@5:       1.0000
+nDCG@5:      0.5087
+Coverage@5:  1.0000
+
+HYBRID
+Precision@5: 1.0000
+Recall@5:    0.4167
+MRR@5:       1.0000
+nDCG@5:      0.8875
+Coverage@5:  1.0000
+
+RERANKER
+Precision@5: 1.0000
+Recall@5:    0.4167
+MRR@5:       1.0000
+nDCG@5:      0.6228
+Coverage@5:  1.0000
+
+Question: What causes excessive power consumption in an electric motor?
+Query ID: motor_power_001
+Judged chunks: 19
+
+SEMANTIC
+Precision@5: 0.8000
+Recall@5:    0.2500
+MRR@5:       1.0000
+nDCG@5:      0.7317
+Coverage@5:  1.0000
+
+BM25
+Precision@5: 0.8000
+Recall@5:    0.2500
+MRR@5:       1.0000
+nDCG@5:      0.5172
+Coverage@5:  1.0000
+
+HYBRID
+Precision@5: 0.8000
+Recall@5:    0.2500
+MRR@5:       1.0000
+nDCG@5:      0.6884
+Coverage@5:  1.0000
+
+RERANKER
+Precision@5: 1.0000
+Recall@5:    0.3125
+MRR@5:       1.0000
+nDCG@5:      0.8777
+Coverage@5:  1.0000
+
+Question: What are the recommended practices for industrial motor lubrication?
+Query ID: motor_lubrication_001
+Judged chunks: 18
+
+SEMANTIC
+Precision@5: 1.0000
+Recall@5:    0.3846
+MRR@5:       1.0000
+nDCG@5:      0.8166
+Coverage@5:  1.0000
+
+BM25
+Precision@5: 0.6000
+Recall@5:    0.2308
+MRR@5:       0.3333
+nDCG@5:      0.4469
+Coverage@5:  1.0000
+
+HYBRID
+Precision@5: 0.6000
+Recall@5:    0.2308
+MRR@5:       1.0000
+nDCG@5:      0.5740
+Coverage@5:  1.0000
+
+RERANKER
+Precision@5: 1.0000
+Recall@5:    0.3846
+MRR@5:       1.0000
+nDCG@5:      1.0000
+Coverage@5:  1.0000
+
+Question: What causes an industrial motor to overheat?
+Query ID: motor_overheating_001
+Judged chunks: 20
+
+SEMANTIC
+Precision@5: 1.0000
+Recall@5:    0.3571
+MRR@5:       1.0000
+nDCG@5:      0.9165
+Coverage@5:  1.0000
+
+BM25
+Precision@5: 0.6000
+Recall@5:    0.2143
+MRR@5:       0.3333
+nDCG@5:      0.1915
+Coverage@5:  1.0000
+
+HYBRID
+Precision@5: 0.6000
+Recall@5:    0.2143
+MRR@5:       1.0000
+nDCG@5:      0.6399
+Coverage@5:  1.0000
+
+RERANKER
+Precision@5: 1.0000
+Recall@5:    0.3571
+MRR@5:       1.0000
+nDCG@5:      0.6478
+Coverage@5:  1.0000
+
+Question: What are the common causes of mechanical seal failure in pumps?
+Query ID: pump_seal_001
+Judged chunks: 19
+
+SEMANTIC
+Precision@5: 1.0000
+Recall@5:    0.3846
+MRR@5:       1.0000
+nDCG@5:      0.1918
+Coverage@5:  1.0000
+
+BM25
+Precision@5: 0.2000
+Recall@5:    0.0769
+MRR@5:       0.3333
+nDCG@5:      0.0325
+Coverage@5:  1.0000
+
+HYBRID
+Precision@5: 0.6000
+Recall@5:    0.2308
+MRR@5:       1.0000
+nDCG@5:      0.1228
+Coverage@5:  1.0000
+
+RERANKER
+Precision@5: 0.8000
+Recall@5:    0.3077
+MRR@5:       1.0000
+nDCG@5:      0.2227
+Coverage@5:  1.0000
+
+Question: How can bearing failure be prevented in industrial motors?
+Query ID: bearing_failure_001
+Judged chunks: 19
+
+SEMANTIC
+Precision@5: 1.0000
+Recall@5:    0.3333
+MRR@5:       1.0000
+nDCG@5:      1.0000
+Coverage@5:  1.0000
+
+BM25
+Precision@5: 0.6000
+Recall@5:    0.2000
+MRR@5:       0.5000
+nDCG@5:      0.1119
+Coverage@5:  1.0000
+
+HYBRID
+Precision@5: 0.8000
+Recall@5:    0.2667
+MRR@5:       1.0000
+nDCG@5:      0.6608
+Coverage@5:  1.0000
+
+RERANKER
+Precision@5: 1.0000
+Recall@5:    0.3333
+MRR@5:       1.0000
+nDCG@5:      0.9165
+Coverage@5:  1.0000
+
+Question: What causes low discharge pressure in a centrifugal pump?
+Query ID: pump_pressure_001
+Judged chunks: 15
+
+SEMANTIC
+Precision@5: 1.0000
+Recall@5:    0.3571
+MRR@5:       1.0000
+nDCG@5:      1.0000
+Coverage@5:  1.0000
+
+BM25
+Precision@5: 0.8000
+Recall@5:    0.2857
+MRR@5:       1.0000
+nDCG@5:      0.7570
+Coverage@5:  1.0000
+
+HYBRID
+Precision@5: 1.0000
+Recall@5:    0.3571
+MRR@5:       1.0000
+nDCG@5:      0.9165
+Coverage@5:  1.0000
+
+RERANKER
+Precision@5: 0.8000
+Recall@5:    0.2857
+MRR@5:       1.0000
+nDCG@5:      0.8688
+Coverage@5:  1.0000
+
+Question: What maintenance practices improve industrial pump reliability?
+Query ID: pump_reliability_001
+Judged chunks: 20
+
+SEMANTIC
+Precision@5: 1.0000
+Recall@5:    0.3333
+MRR@5:       1.0000
+nDCG@5:      0.8281
+Coverage@5:  1.0000
+
+BM25
+Precision@5: 0.6000
+Recall@5:    0.2000
+MRR@5:       1.0000
+nDCG@5:      0.2389
+Coverage@5:  1.0000
+
+HYBRID
+Precision@5: 0.8000
+Recall@5:    0.2667
+MRR@5:       1.0000
+nDCG@5:      0.6567
+Coverage@5:  1.0000
+
+RERANKER
+Precision@5: 1.0000
+Recall@5:    0.3333
+MRR@5:       1.0000
+nDCG@5:      0.5968
+Coverage@5:  1.0000
+
+===========================================================================
+OVERALL RETRIEVAL COMPARISON
+===========================================================================
+
+Method              Precision    Recall       MRR      nDCG    Coverage
+---------------------------------------------------------------------------
+SEMANTIC               0.9400    0.3458    1.0000    0.7458      1.0000
+BM25                   0.6200    0.2272    0.7000    0.3503      1.0000
+HYBRID                 0.7600    0.2797    1.0000    0.6203      1.0000
+RERANKER               0.9400    0.3455    1.0000    0.6946      1.0000
+---------------------------------------------------------------------------
+
+Metrics calculated at K=5.
+
+Evaluation completed successfully!
