@@ -92,6 +92,14 @@ CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 HEADING_RE = re.compile(
     r"^(?:\d+(?:\.\d+)*\s+[A-Z][^\n]{2,90}|[A-Z][A-Z0-9\s\-/,()]{3,80})$"
 )
+# Standalone section number on its own line (e.g., "8" before "Trouble-shooting").
+_SECTION_NUM_ONLY_RE = re.compile(r"^\d+(?:\.\d+){0,4}$")
+# Title line immediately following a standalone section number.
+_SECTION_TITLE_LINE_RE = re.compile(r"^[A-Z][A-Za-z][^\n]{1,80}$")
+# Figure caption starting a diagram-legend region (e.g., "Fig. 21: Adjusting to the duty point").
+_FIG_CAPTION_RE = re.compile(r"^Fig\.?\s*\d+\s*[:.]", re.IGNORECASE)
+# Short ALL-CAPS symbol labels commonly found inside diagram legends (e.g., NPSH, NPSHA).
+_DIAGRAM_SYMBOL_RE = re.compile(r"^[A-Z]{2,6}$")
 
 
 class CleanedTextRecord(BaseModel):
@@ -219,6 +227,19 @@ def clean_page_text(
         line = normalized_lines[idx]
         if _is_protected_diagram_callout(line):
             continue
+        # Do not strip a standalone section number (e.g., "8") when followed by a title line.
+        next_non_empty = (
+            normalized_lines[idx + 1]
+            if idx + 1 < len(normalized_lines)
+            else ""
+        )
+        if (
+            _SECTION_NUM_ONLY_RE.match(line)
+            and next_non_empty
+            and _SECTION_TITLE_LINE_RE.match(next_non_empty)
+            and not next_non_empty.endswith(".")
+        ):
+            continue
         is_explicit_page_label = bool(EXPLICIT_PAGE_LABEL_RE.match(line))
         is_bare_page_num = bool(PAGE_NUM_ONLY_RE.match(line)) and allow_bare_page_num_strip
         if (
@@ -250,19 +271,61 @@ def clean_page_text(
     ]
 
     # Reconstruct paragraphs while preserving explicit headings and blank-line breaks.
+    # Also combine two-line numbered headings (e.g., "8\nTrouble-shooting") and avoid
+    # promoting short ALL-CAPS diagram axis labels inside figure-legend regions.
     rebuilt_lines: list[str] = []
     prev_blank = True
     detected_headings: list[str] = []
+    in_figure_legend = False
+    line_idx = 0
 
-    for ln in kept_lines:
+    while line_idx < len(kept_lines):
+        ln = kept_lines[line_idx]
         if not ln:
             if not prev_blank:
                 rebuilt_lines.append("")
             prev_blank = True
+            line_idx += 1
             continue
 
-        is_heading = bool(HEADING_RE.match(ln)) and not ln.endswith(".")
+        if _FIG_CAPTION_RE.match(ln):
+            in_figure_legend = True
+
+        # Detect two-line numbered headings such as "8" followed by "Trouble-shooting".
+        combined_heading: str | None = None
+        if (
+            _SECTION_NUM_ONLY_RE.match(ln)
+            and line_idx + 1 < len(kept_lines)
+        ):
+            next_ln = kept_lines[line_idx + 1]
+            if (
+                next_ln
+                and _SECTION_TITLE_LINE_RE.match(next_ln)
+                and not next_ln.endswith(".")
+            ):
+                candidate = f"{ln} {next_ln}"
+                if HEADING_RE.match(candidate):
+                    combined_heading = candidate
+
+        if combined_heading is not None:
+            in_figure_legend = False
+            detected_headings.append(combined_heading)
+            if rebuilt_lines and rebuilt_lines[-1] != "":
+                rebuilt_lines.append("")
+            rebuilt_lines.append(combined_heading)
+            rebuilt_lines.append("")
+            prev_blank = True
+            line_idx += 2
+            continue
+
+        is_diagram_label = in_figure_legend and bool(_DIAGRAM_SYMBOL_RE.match(ln))
+        is_heading = (
+            not is_diagram_label
+            and bool(HEADING_RE.match(ln))
+            and not ln.endswith(".")
+        )
         if is_heading:
+            in_figure_legend = False
             detected_headings.append(ln)
             if rebuilt_lines and rebuilt_lines[-1] != "":
                 rebuilt_lines.append("")
@@ -272,6 +335,8 @@ def clean_page_text(
         else:
             rebuilt_lines.append(ln)
             prev_blank = False
+
+        line_idx += 1
 
     cleaned = "\n".join(rebuilt_lines).strip()
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)

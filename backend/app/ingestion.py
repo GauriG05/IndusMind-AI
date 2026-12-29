@@ -491,6 +491,65 @@ def _assess_raw_table(
     return has_merged, status, issues
 
 
+def _separate_superscript_footnotes_in_table_rows(
+    page: Any,
+    bbox: list[float] | None,
+    raw_rows: list[list[str | None]],
+) -> list[list[str | None]]:
+    """Separate superscript PDF footnote markers fused onto numeric table cells.
+
+    Uses PyMuPDF span metadata (superscript flag bit 1 and smaller font size)
+    inside the table bounding box rather than broad regex replacements so
+    legitimate references like "(see section 2.3)" are never modified.
+    """
+    if not bbox or len(bbox) != 4 or not raw_rows:
+        return raw_rows
+
+    clip = pymupdf.Rect(bbox[0], bbox[1], bbox[2], bbox[3])
+    text_dict = page.get_text("dict", clip=clip) or {}
+    replacements: dict[str, str] = {}
+
+    for block in text_dict.get("blocks", []):
+        for line in block.get("lines", []):
+            spans = line.get("spans", [])
+            if len(spans) < 2:
+                continue
+            for idx in range(len(spans) - 1):
+                base = spans[idx]
+                sup = spans[idx + 1]
+                base_text = (base.get("text") or "").strip()
+                sup_text = (sup.get("text") or "").strip()
+                is_superscript = bool(int(sup.get("flags", 0)) & 1)
+                smaller_font = (
+                    float(sup.get("size", 0.0)) < float(base.get("size", 0.0)) * 0.8
+                )
+                # Only split numeric value spans directly followed by superscript "N)".
+                if (
+                    (is_superscript or smaller_font)
+                    and re.fullmatch(r"\d+(?:[.,]\d+)?", base_text)
+                    and re.fullmatch(r"\d+\)", sup_text)
+                ):
+                    replacements[f"{base_text}{sup_text}"] = f"{base_text} [fn {sup_text}]"
+
+    if not replacements:
+        return raw_rows
+
+    cleaned_rows: list[list[str | None]] = []
+    for row in raw_rows:
+        new_row: list[str | None] = []
+        for cell in row:
+            if not isinstance(cell, str):
+                new_row.append(cell)
+                continue
+            updated_cell = cell
+            for fused, separated in replacements.items():
+                if fused in updated_cell:
+                    updated_cell = updated_cell.replace(fused, separated)
+            new_row.append(updated_cell)
+        cleaned_rows.append(new_row)
+    return cleaned_rows
+
+
 def extract_tables_from_pdf(
     doc_info: DiscoveredDocument,
     settings: Settings,
@@ -559,6 +618,12 @@ def extract_tables_from_pdf(
                         )
                         bbox_raw = getattr(tab, "bbox", None)
                         bbox = [round(float(x), 2) for x in bbox_raw] if bbox_raw else None
+
+                        raw_rows = _separate_superscript_footnotes_in_table_rows(
+                            page=page,
+                            bbox=bbox,
+                            raw_rows=raw_rows,
+                        )
 
                         has_merged, status, issues = _assess_raw_table(raw_rows, settings)
                         if status == "review_required":

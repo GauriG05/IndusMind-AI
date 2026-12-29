@@ -180,7 +180,7 @@ def test_generated_embedding_ready_dataset_integration() -> None:
 
     src = [json.loads(l) for l in src_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     out = [json.loads(l) for l in out_path.read_text(encoding="utf-8").splitlines() if l.strip()]
-    assert len(src) == len(out) == 2998
+    assert len(src) == len(out) == 2990
     assert [r["chunk_id"] for r in src] == [r["chunk_id"] for r in out]
     for s, o in zip(src, out):
         assert s["content"] == o["content"]

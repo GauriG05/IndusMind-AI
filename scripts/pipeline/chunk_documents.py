@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -134,26 +135,158 @@ def build_text_chunks(
     return all_text_chunks, page_heading_map, stats
 
 
+_CODE_LEGEND_LINE_RE = re.compile(r"^([A-Z])\.\s+(.+)$")
+_FOOTNOTE_LINE_RE = re.compile(r"^\d+\)\s+.+$")
+_TOKEN_RE = re.compile(r"[a-z0-9]{3,}")
+# Minimum table-token overlap fraction for flagging a chunk as a flattened table duplicate.
+_DUPLICATE_TABLE_OVERLAP_THRESHOLD = 0.85
+
+
+def _extract_code_legend_from_text(text: str) -> dict[str, str]:
+    """Extract single-letter fault/column code legends like 'H. Vibrations and noise'."""
+    legend: dict[str, str] = {}
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        match = _CODE_LEGEND_LINE_RE.match(line)
+        if match:
+            legend[match.group(1)] = match.group(2).strip().rstrip(".")
+    # Require at least 4 sequential/distinct single-letter entries to avoid false positives.
+    return legend if len(legend) >= 4 else {}
+
+
+def _format_matching_table_legend(
+    headers: list[str],
+    legend: dict[str, str],
+) -> str | None:
+    """Format a compact legend line for headers whose single-letter codes appear in legend."""
+    code_headers = [h.strip() for h in headers if len(h.strip()) == 1 and h.strip() in legend]
+    if len(code_headers) < 4:
+        return None
+    pairs = [f"{code}={legend[code]}" for code in code_headers]
+    return "Legend: " + "; ".join(pairs) + "."
+
+
+def _table_body_tokens(table_chunks: list[dict]) -> set[str]:
+    """Collect content tokens from structured Markdown table chunks on a page."""
+    tokens: set[str] = set()
+    for tc in table_chunks:
+        body = tc.get("content", "")
+        if body.startswith("Document: ") and "\n\n" in body:
+            body = body.split("\n\n", 1)[1]
+        tokens.update(_TOKEN_RE.findall(body.lower()))
+    return tokens
+
+
+def suppress_duplicate_flattened_table_chunks(
+    text_chunks: list[dict],
+    table_chunks: list[dict],
+) -> int:
+    """Flag text chunks that purely duplicate structured table chunks on the same page.
+
+    Preserves any text chunk containing safety banners (WARNING/DANGER/CAUTION),
+    explicit code legends (>=4 entries like 'A. ...'), or meaningful non-table prose.
+    """
+    tables_by_page: dict[tuple[str, int], list[dict]] = {}
+    for tc in table_chunks:
+        key = (tc["document_id"], int(tc["page_number"]))
+        tables_by_page.setdefault(key, []).append(tc)
+
+    suppressed_count = 0
+    for chunk in text_chunks:
+        if not chunk.get("index_eligible", True):
+            continue
+        key = (chunk["document_id"], int(chunk["page_number"]))
+        page_tables = tables_by_page.get(key)
+        if not page_tables:
+            continue
+
+        content = chunk.get("content", "")
+        upper = content.upper()
+        # Never suppress chunks containing safety warnings or fault-code legends.
+        if any(banner in upper for banner in ("WARNING", "DANGER", "CAUTION")):
+            continue
+        if len(_extract_code_legend_from_text(content)) >= 4:
+            continue
+
+        body_lines = [
+            ln for ln in content.splitlines()
+            if not _FOOTNOTE_LINE_RE.match(ln.strip())
+        ]
+        footnote_lines = [
+            ln.strip() for ln in content.splitlines()
+            if _FOOTNOTE_LINE_RE.match(ln.strip())
+        ]
+        chunk_tokens = set(_TOKEN_RE.findall("\n".join(body_lines).lower()))
+        if len(chunk_tokens) < 6:
+            continue
+
+        table_tokens = _table_body_tokens(page_tables)
+        overlap = len(chunk_tokens & table_tokens) / len(chunk_tokens)
+        if overlap >= _DUPLICATE_TABLE_OVERLAP_THRESHOLD:
+            # Preserve any footnote lines on the page's table chunks before suppressing.
+            for fn_line in footnote_lines:
+                for tc in page_tables:
+                    if fn_line not in tc.get("content", ""):
+                        tc["content"] = tc["content"].rstrip() + f"\n\nFootnote {fn_line}"
+                        tc["char_count"] = len(tc["content"])
+            chunk["index_eligible"] = False
+            chunk["skip_reason"] = "duplicate_flattened_table"
+            suppressed_count += 1
+
+    return suppressed_count
+
+
 def build_table_chunks(
     table_records: list[dict],
     page_heading_map: dict[tuple[str, int], tuple[str | None, str | None]],
     chunk_size: int,
+    text_records: list[dict] | None = None,
 ) -> tuple[list[dict], dict]:
-    """Convert validated tables into header-repeating Markdown chunks."""
+    """Convert validated tables into header-repeating Markdown chunks with legend carry-over."""
+    # Collect per-document single-letter code legends from text pages in reading order.
+    legends_by_doc: dict[str, list[tuple[int, dict[str, str]]]] = {}
+    if text_records:
+        for rec in sorted(text_records, key=lambda r: (r["document_id"], int(r["page_number"]))):
+            legend = _extract_code_legend_from_text(rec.get("content", ""))
+            if legend:
+                legends_by_doc.setdefault(rec["document_id"], []).append(
+                    (int(rec["page_number"]), legend)
+                )
+
     all_table_chunks: list[dict] = []
     table_lengths: list[int] = []
     table_category_counts: Counter[str] = Counter()
     oversized_single_rows = 0
 
     for trec in table_records:
-        key = (trec["document_id"], int(trec["page_number"]))
+        doc_id = trec["document_id"]
+        page_num = int(trec["page_number"])
+        key = (doc_id, page_num)
         sec_heading, sec_source = page_heading_map.get(key, (None, None))
+
+        # Find the most recent legend defined on or before this page for this document.
+        legend_line: str | None = None
+        for legend_page, legend_map in reversed(legends_by_doc.get(doc_id, [])):
+            if legend_page <= page_num:
+                matched = _format_matching_table_legend(
+                    list(trec.get("headers") or []),
+                    legend_map,
+                )
+                if matched:
+                    legend_line = matched
+                    break
+
         for tc in create_table_chunks(
             trec,
             chunk_size=chunk_size,
             section_heading=sec_heading,
             section_heading_source=sec_source,
         ):
+            if legend_line and "\n\n" in tc["content"]:
+                header_part, body_part = tc["content"].split("\n\n", 1)
+                tc["content"] = f"{header_part}\n\n{legend_line}\n\n{body_part}"
+                tc["char_count"] = len(tc["content"])
+                tc["table_legend"] = legend_line
             all_table_chunks.append(tc)
             table_lengths.append(len(tc["content"]))
             table_category_counts[tc["category"]] += 1
@@ -233,7 +366,13 @@ def process_documents(
             table_records,
             page_heading_map=page_heading_map,
             chunk_size=chunk_size,
+            text_records=raw_text_records,
         )
+        suppressed_duplicates = suppress_duplicate_flattened_table_chunks(
+            all_text_chunks,
+            all_table_chunks,
+        )
+        _write_jsonl(text_output_file, all_text_chunks)
         assert table_output_file is not None and indexing_output_file is not None
         _write_jsonl(table_output_file, all_table_chunks)
 
@@ -246,12 +385,13 @@ def process_documents(
         summary["tables"] = {
             "input_file": str(TABLE_INPUT_FILE.relative_to(ROOT)),
             "output_file": str(table_output_file.relative_to(ROOT)),
+            "duplicate_flattened_text_chunks_suppressed": suppressed_duplicates,
             **table_stats,
         }
         summary["unified_indexing"] = {
             "output_file": str(indexing_output_file.relative_to(ROOT)),
             "total_indexable_chunks": len(indexing_chunks),
-            "text_chunks": text_stats["text_chunks_index_eligible"],
+            "text_chunks": sum(1 for c in all_text_chunks if c["index_eligible"]),
             "table_chunks": len(all_table_chunks),
             "unique_chunk_ids_verified": True,
         }
