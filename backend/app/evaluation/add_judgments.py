@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Callable
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CANDIDATES_FILE = ROOT / "data" / "evaluation" / "all_candidates.json"
 DEFAULT_OUTPUT_FILE = ROOT / "data" / "evaluation" / "retrieval_ground_truth.json"
 

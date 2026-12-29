@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
-from generation import answer_generator as ag
+from backend.app.generation import answer_generator as ag
 
 
 def _sample_ksb_context() -> str:

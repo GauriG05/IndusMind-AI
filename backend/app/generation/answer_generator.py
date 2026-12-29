@@ -14,7 +14,7 @@ from backend.app.config import get_settings
 from backend.app.config import get_logger
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_METADATA_FILE = (
     ROOT / "data" / "processed" / "embeddings" / "chunk_metadata.jsonl"
 )

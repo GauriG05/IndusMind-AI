@@ -15,13 +15,13 @@ from pathlib import Path
 
 import numpy as np
 
-from embedding.embedding_model import (
+from backend.app.embedding.embedding_model import (
     generate_document_embeddings,
     EMBEDDING_DIMENSION
 )
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 
 INPUT_FILE = (
     ROOT / "data" / "processed" / "chunks"

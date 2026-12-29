@@ -2,7 +2,7 @@
 
 from unittest.mock import patch
 
-from generation import answer_generator as ag
+from backend.app.generation import answer_generator as ag
 
 
 def _sample_context_and_sources():

@@ -8,9 +8,9 @@ Responsibilities:
 3. Return the most relevant document chunks.
 """
 
-from embedding.embedding_model import generate_query_embeddings
+from backend.app.embedding.embedding_model import generate_query_embeddings
 
-from vector_store.chroma_store import (
+from backend.app.vector_store.chroma_store import (
     get_chroma_client,
     get_collection,
 )

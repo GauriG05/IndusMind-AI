@@ -30,9 +30,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.app.embedding_prep import prepare_chunk_for_embedding
-from embedding.embedding_model import EMBEDDING_DIMENSION, generate_document_embeddings
-from vector_store.chroma_store import get_chroma_client, get_collection
-from vector_store.index_documents import prepare_chroma_metadata
+from backend.app.embedding.embedding_model import EMBEDDING_DIMENSION, generate_document_embeddings
+from backend.app.vector_store.chroma_store import get_chroma_client, get_collection
+from backend.app.vector_store.index_documents import prepare_chroma_metadata
 
 CHUNKS_DIR = ROOT / "data" / "processed" / "chunks"
 EMB_DIR = ROOT / "data" / "processed" / "embeddings"

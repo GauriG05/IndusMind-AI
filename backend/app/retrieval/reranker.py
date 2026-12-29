@@ -10,7 +10,7 @@ Responsibilities:
 
 from sentence_transformers import CrossEncoder
 
-from retrieval.hybrid_search import hybrid_search
+from backend.app.retrieval.hybrid_search import hybrid_search
 
 # Model configuration
 MODEL_NAME = "BAAI/bge-reranker-v2-m3"

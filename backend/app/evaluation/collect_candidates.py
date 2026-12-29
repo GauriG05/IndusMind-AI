@@ -19,18 +19,18 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from embedding.embedding_model import MODEL_NAME as EMBEDDING_MODEL_NAME
-from retrieval.bm25_search import build_bm25_index, load_chunks, bm25_search
-from retrieval.hybrid_search import RRF_K, reciprocal_rank_fusion
-from retrieval.reranker import (
+from backend.app.embedding.embedding_model import MODEL_NAME as EMBEDDING_MODEL_NAME
+from backend.app.retrieval.bm25_search import build_bm25_index, load_chunks, bm25_search
+from backend.app.retrieval.hybrid_search import RRF_K, reciprocal_rank_fusion
+from backend.app.retrieval.reranker import (
     MODEL_NAME as RERANKER_MODEL_NAME,
     rerank_results,
 )
-from retrieval.search import semantic_search
-from vector_store.chroma_store import COLLECTION_NAME
+from backend.app.retrieval.search import semantic_search
+from backend.app.vector_store.chroma_store import COLLECTION_NAME
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_OUTPUT_FILE = ROOT / "data" / "evaluation" / "all_candidates.json"
 
 RETRIEVAL_METHODS = ["semantic", "bm25", "hybrid", "reranker"]
@@ -73,7 +73,7 @@ def load_questions(questions_file: Path | None = None) -> list[dict]:
     if not questions:
         raise ValueError(
             "No evaluation questions configured. Provide the exact questions "
-            "via EVALUATION_QUESTIONS in evaluation/collect_candidates.py or "
+            "via EVALUATION_QUESTIONS in backend/app/evaluation/collect_candidates.py or "
             "pass --questions-file <path.json>."
         )
 

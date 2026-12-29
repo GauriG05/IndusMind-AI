@@ -8,8 +8,8 @@ Combines:
 3. Reciprocal Rank Fusion (RRF).
 """
 
-from retrieval.search import semantic_search
-from retrieval.bm25_search import (
+from backend.app.retrieval.search import semantic_search
+from backend.app.retrieval.bm25_search import (
     load_chunks,
     build_bm25_index,
     bm25_search,

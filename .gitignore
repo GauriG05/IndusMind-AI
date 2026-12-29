@@ -31,6 +31,7 @@ data/raw/
 data/external/
 data/processed/
 data/chroma_db/
+data/backups/
 
 # Track only selected summary reports (exclude detailed audit JSONs & historical duplicates)
 data/reports/*

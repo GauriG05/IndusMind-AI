@@ -14,7 +14,7 @@ from rank_bm25 import BM25Okapi
 
 
 # Project paths
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 
 METADATA_FILE = (
     ROOT / "data" / "processed" / "embeddings"

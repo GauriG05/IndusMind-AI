@@ -13,7 +13,7 @@ import chromadb
 
 
 # Project root directory
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 
 # Local persistent database directory
 CHROMA_DB_PATH = ROOT / "data" / "chroma_db"

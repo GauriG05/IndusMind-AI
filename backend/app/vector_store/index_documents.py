@@ -18,14 +18,14 @@ from pathlib import Path
 
 import numpy as np
 
-from vector_store.chroma_store import (
+from backend.app.vector_store.chroma_store import (
     get_chroma_client,
     get_collection,
 )
 
 
 # Project paths
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 
 EMBEDDINGS_FILE = (
     ROOT / "data" / "processed" / "embeddings"

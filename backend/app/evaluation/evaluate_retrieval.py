@@ -4,7 +4,7 @@ from pathlib import Path
 from collections import defaultdict
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 
 CANDIDATES_FILE = ROOT / "data" / "evaluation" / "all_candidates.json"
 GROUND_TRUTH_FILE = ROOT / "data" / "evaluation" / "retrieval_ground_truth.json"

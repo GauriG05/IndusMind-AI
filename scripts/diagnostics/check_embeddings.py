@@ -4,12 +4,12 @@ Test Qwen3 document and query embeddings.
 
 Run from the repository root:
 
-python -m embedding.test_embeddings
+python -m scripts.diagnostics.check_embeddings
 """
 
 import numpy as np
 
-from embedding.embedding_model import (
+from backend.app.embedding.embedding_model import (
     generate_document_embeddings,
     generate_query_embeddings,
     EMBEDDING_DIMENSION,

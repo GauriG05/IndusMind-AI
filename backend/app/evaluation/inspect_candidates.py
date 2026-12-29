@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CANDIDATES_FILE = ROOT / "data" / "evaluation" / "all_candidates.json"
 
 RETRIEVAL_METHODS = ["semantic", "bm25", "hybrid", "reranker"]

@@ -1,5 +1,5 @@
 
-from vector_store.chroma_store import (
+from backend.app.vector_store.chroma_store import (
     get_chroma_client,
     get_collection,
 )
