@@ -22,7 +22,23 @@ METADATA_FILE = (
 )
 
 
-def tokenize(text: str) -> list[str]:
+# Stopwords excluded from BM25 scoring to prevent high-DF function words
+# (and rank_bm25's positive IDF floor) from inflating unrelated matches.
+# Operational/polarity terms such as "no", "not", "low", "high", "off",
+# "on", "out", "over", and "under" are intentionally retained.
+BM25_STOPWORDS: frozenset[str] = frozenset({
+    "a", "an", "and", "are", "as", "at", "be", "been", "being", "by",
+    "can", "could", "did", "do", "does", "for", "from", "had", "has",
+    "have", "he", "her", "him", "his", "how", "i", "if", "in", "into",
+    "is", "it", "its", "may", "me", "might", "my", "of", "or", "our",
+    "she", "should", "so", "some", "such", "than", "that", "the", "their",
+    "them", "then", "there", "these", "they", "this", "those", "to", "us",
+    "was", "we", "were", "what", "when", "where", "which", "while", "who",
+    "whom", "whose", "why", "will", "with", "would", "you", "your",
+})
+
+
+def tokenize(text: str, remove_stopwords: bool = True) -> list[str]:
     """
     Convert text into lowercase word tokens.
 
@@ -31,7 +47,10 @@ def tokenize(text: str) -> list[str]:
     becomes:
     ["motor", "bearing", "overheating"]
     """
-    return re.findall(r"\b\w+\b", text.lower())
+    tokens = re.findall(r"\b\w+\b", text.lower())
+    if remove_stopwords:
+        return [token for token in tokens if token not in BM25_STOPWORDS]
+    return tokens
 
 
 def load_chunks() -> list[dict]:
@@ -47,11 +66,11 @@ def load_chunks() -> list[dict]:
     return chunks
 
 
-def build_bm25_index(chunks: list[dict]):
+def build_bm25_index(chunks: list[dict], remove_stopwords: bool = True):
     """Build a BM25 index from document chunk content."""
 
     tokenized_corpus = [
-        tokenize(chunk["content"])
+        tokenize(chunk["content"], remove_stopwords=remove_stopwords)
         for chunk in chunks
     ]
 
@@ -65,6 +84,7 @@ def bm25_search(
     chunks: list[dict],
     bm25,
     top_k: int = 5,
+    remove_stopwords: bool = True,
 ) -> list[dict]:
     """Retrieve relevant chunks using BM25."""
 
@@ -74,10 +94,12 @@ def bm25_search(
     if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k <= 0:
         raise ValueError("top_k must be a positive integer.")
 
-    tokenized_query = tokenize(query)
+    tokenized_query = tokenize(query, remove_stopwords=remove_stopwords)
 
     if not tokenized_query:
         return []
+
+    query_term_set = set(tokenized_query)
 
     scores = bm25.get_scores(tokenized_query)
 
@@ -93,12 +115,21 @@ def bm25_search(
             break
 
         chunk = chunks[index]
+        chunk_terms = set(tokenize(chunk["content"], remove_stopwords=remove_stopwords))
+        matched_terms = sorted(query_term_set & chunk_terms)
+
+        # Require at least one actual content-term match (guards against
+        # stale indexes or empty-overlap scoring edge cases).
+        if not matched_terms:
+            continue
 
         results.append({
             "chunk_id": chunk["chunk_id"],
             "content": chunk["content"],
             "metadata": chunk,
             "score": score,
+            "matched_terms": matched_terms,
+            "query_term_count": len(query_term_set),
         })
 
         if len(results) >= top_k:

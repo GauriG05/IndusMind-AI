@@ -20,6 +20,10 @@ def build_context(
     context_parts: list[str] = []
     sources: list[dict[str, Any]] = []
     source_lookup: dict[tuple[str, Any], dict[str, Any]] = {}
+    chunk_signals: list[dict[str, Any]] = []
+    semantic_distances: list[float] = []
+    reranker_scores: list[float] = []
+    bm25_scores: list[float] = []
 
     for chunk in retrieved_chunks:
 
@@ -54,6 +58,43 @@ def build_context(
             "page_number", "Unknown"
         )
         chunk_id = chunk.get("chunk_id", "")
+
+        # Collect retrieval telemetry for downstream evidence-sufficiency checks.
+        sem_dist = chunk.get("semantic_distance")
+        if sem_dist is None and chunk.get("distance") is not None:
+            sem_dist = chunk.get("distance")
+        if isinstance(sem_dist, (int, float)) and not isinstance(sem_dist, bool):
+            sem_dist_val: float | None = float(sem_dist)
+            semantic_distances.append(sem_dist_val)
+        else:
+            sem_dist_val = None
+
+        rer_score = chunk.get("reranker_score")
+        if isinstance(rer_score, (int, float)) and not isinstance(rer_score, bool):
+            rer_score_val: float | None = float(rer_score)
+            reranker_scores.append(rer_score_val)
+        else:
+            rer_score_val = None
+
+        bm_score = chunk.get("bm25_score")
+        if bm_score is None and chunk.get("score") is not None:
+            bm_score = chunk.get("score")
+        if isinstance(bm_score, (int, float)) and not isinstance(bm_score, bool):
+            bm_score_val: float | None = float(bm_score)
+            bm25_scores.append(bm_score_val)
+        else:
+            bm_score_val = None
+
+        chunk_signals.append({
+            "chunk_id": chunk_id,
+            "semantic_distance": sem_dist_val,
+            "semantic_rank": chunk.get("semantic_rank"),
+            "bm25_score": bm_score_val,
+            "bm25_rank": chunk.get("bm25_rank"),
+            "bm25_matched_terms": list(chunk.get("bm25_matched_terms") or []),
+            "rrf_score": chunk.get("rrf_score"),
+            "reranker_score": rer_score_val,
+        })
 
         # Identify a unique source by document and page.
         source_key = (document_id, page_number)
@@ -90,9 +131,20 @@ def build_context(
             f"Content:\n{content}"
         )
 
+    retrieval_signals = {
+        "has_semantic_distances": bool(semantic_distances),
+        "min_semantic_distance": min(semantic_distances) if semantic_distances else None,
+        "has_reranker_scores": bool(reranker_scores),
+        "max_reranker_score": max(reranker_scores) if reranker_scores else None,
+        "has_bm25_scores": bool(bm25_scores),
+        "max_bm25_score": max(bm25_scores) if bm25_scores else None,
+        "chunks": chunk_signals,
+    }
+
     return {
         "context": "\n\n".join(context_parts),
         "sources": sources,
         "source_count": len(sources),
         "chunk_count": len(context_parts),
+        "retrieval_signals": retrieval_signals,
     }

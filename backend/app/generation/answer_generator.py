@@ -56,7 +56,7 @@ STRICT GROUNDING, TABLE, AND CITATION RULES:
 4. When multiple sources support the same claim, cite all supporting source IDs beside that claim (for example, [S1][S3]).
 5. Never use [S1] as a generic or catch-all citation for the entire answer.
 6. Never cite a source for a claim that the source does not actually support. Check the content under each [Sx] block before citing it.
-7. Clearly distinguish causes, symptoms, warning/cut-out values, recommendations, and remedies. Never confuse possible causes with confirmed causes, and never present warning thresholds or remedies as causes.
+7. Clearly distinguish causes, symptoms, warning/cut-out values, recommendations, and remedies. Never confuse possible causes with confirmed causes, never present warning thresholds or remedies as causes, and never list a fault or phenomenon as a cause of itself. If a manual only lists the asked phenomenon as a cause of another symptom (for example, noise or vibration), state that explicitly and preserve all listed remedies across every relevant retrieved source.
 8. TABLE COLUMN ALIGNMENT: When reading a multi-column matrix or fault table, treat a row as applying to a column ONLY when that exact column cell is marked (for example, ✘ or ✓) and NOT when it is unmarked (- or blank). If an EXPLICIT ROW-TO-COLUMN MAPPING is provided below a table, follow it strictly. Never assume every row applies to every fault category. If single-letter column codes (like A–M) appear without a legend defining them in the context, state explicitly that the column legend is missing rather than guessing.
 9. SPECIFIC-VALUE AND CONTACT GROUNDING: Never treat a nearby phone number, email, address, price, specification, model number, or maintenance interval as the answer unless the retrieved context explicitly associates that exact value with the exact requested purpose (for example, a regional sales or branch office phone number is NOT a warranty claim phone number unless explicitly labeled as one).
 10. ABSTENTION WITHOUT CITATIONS: If the supplied context does not contain the requested information, state clearly that the information is not available in the retrieved manuals. Do NOT attach any source citations (such as [S1], [S2], [S3]) to statements saying information is missing or unavailable.
@@ -107,6 +107,36 @@ _FAULT_MATCH_STOPWORDS = _STOPWORDS | {
 _MISATTRIBUTION_MIN_BEST_OVERLAP = 0.40
 _MISATTRIBUTION_MAX_CITED_OVERLAP = 0.30
 _MISATTRIBUTION_GAP = 0.35
+
+# Canonical abstention text and calibrated evidence-sufficiency defaults.
+ABSTENTION_TEXT = "Not available in the retrieved manuals."
+# Calibrated against all 10 retrieval_ground_truth.json queries (0.2967-0.3902),
+# 14 industrial paraphrases (0.1742-0.3917), and 7 out-of-domain queries
+# (0.4805-0.7770) using Qwen3-Embedding-0.6B cosine distance (lower = closer).
+MAX_SEMANTIC_DISTANCE_THRESHOLD = 0.46
+# Lexical heuristic ceiling below which a cited/uncited claim is treated as
+# unsupported by the retrieved context (NOT factual entailment verification).
+UNSUPPORTED_CLAIM_MAX_OVERLAP = 0.10
+_CONTACT_QUERY_RE = re.compile(
+    r"\b(?:phone|telephone|tel|fax|telefax|email|e-mail|address|office|"
+    r"branch|branches|contact|headquarters|hq|website|location|dealer|distributor)\b",
+    re.IGNORECASE,
+)
+_CONTACT_LINE_RE = re.compile(
+    r"^\s*(?:tel(?:ephone|efax)?|phone|fax|e-?mail)\s*\.?\s*:",
+    re.IGNORECASE | re.MULTILINE,
+)
+_EVIDENCE_QUESTION_STOPWORDS = _STOPWORDS | {
+    "what", "why", "how", "when", "where", "who", "whom", "whose", "which",
+    "cause", "causes", "possible", "common", "recommended", "recommendation",
+    "recommendations", "explain", "describe", "list", "tell", "give", "show",
+    "manual", "manuals", "industrial", "equipment", "problem", "problems",
+    "issue", "issues", "fault", "faults", "practice", "practices", "value",
+    "values", "interval", "help", "make", "get", "does", "do", "did", "would",
+    "should", "will", "much", "many", "often", "usually", "generally", "mean",
+    "meaning", "definition", "difference", "between", "about", "during",
+    "before", "after", "over", "above", "below",
+}
 
 
 class AnswerGenerationError(Exception):
@@ -872,7 +902,7 @@ def _build_user_prompt(
 
     if filtered_context is None:
         filtered_context, _ = filter_fault_tables_for_query(question, context)
-    annotated_context = filtered_context
+    annotated_context = _clean_display_text(filtered_context)
 
     return f"""
 Answer the question using ONLY the retrieved context below.
@@ -887,7 +917,7 @@ RULES:
 1. Cite the exact source ID (e.g. [S1], [S2]) beside each factual statement that appears in that source. Never reuse one source ID for facts from a different source.
 2. If a block shows DETERMINISTICALLY FILTERED FAULT-TABLE ROWS, explain ONLY those included rows (preserve remedies). Never re-add excluded rows. Otherwise, for multi-column mark tables, follow the EXPLICIT ROW-TO-COLUMN MAPPING and include a row only when its target column is Marked. If column codes lack a legend, state that the legend is missing.
 3. Only report a phone number, price, value, spec, model number, or interval when the context explicitly connects it to what was asked.
-4. Preserve exact units and values from the manuals. Do not add outside knowledge.
+4. Preserve exact units, technical wording, and all relevant remedy actions from the retrieved manuals. Distinguish symptoms, causes, and remedies—never list the asked phenomenon as a cause of itself. Do not add outside knowledge.
 5. If the requested information is missing from the context, reply that it is not available in the retrieved manuals, with NO source citations attached.
 """
 
@@ -1021,16 +1051,99 @@ def _extract_source_ids(text: str) -> list[str]:
 
 
 def _tokenize_for_overlap(text: str) -> set[str]:
-    """Tokenize text into lowercase content terms for heuristic overlap checks."""
+    """Tokenize text into lightly normalized content terms for overlap heuristics."""
 
     cleaned = _CITATION_GROUP_RE.sub(" ", text)
     tokens = re.findall(r"[a-z0-9]+", cleaned.lower())
 
     return {
-        token
+        _normalize_match_token(token)
         for token in tokens
         if len(token) > 2 and token not in _STOPWORDS
     }
+
+
+def _is_contact_directory_block(text: str) -> bool:
+    """Return True if a context block appears to be a multi-office contact directory."""
+    return len(_CONTACT_LINE_RE.findall(text)) >= 4
+
+
+def _question_evidence_terms(question: str) -> set[str]:
+    """Extract normalized content terms from a question for coverage checks."""
+    tokens = re.findall(r"[a-z0-9]+", question.lower())
+    return {
+        _normalize_match_token(token)
+        for token in tokens
+        if len(token) > 2 and token not in _EVIDENCE_QUESTION_STOPWORDS
+    }
+
+
+def assess_evidence_sufficiency(
+    question: str,
+    context: str,
+    retrieval_signals: dict[str, Any] | None = None,
+    max_semantic_distance: float = MAX_SEMANTIC_DISTANCE_THRESHOLD,
+) -> dict[str, Any]:
+    """Assess whether retrieved context plausibly contains evidence for the question.
+
+    Combines semantic embedding distance (when provided), contact-directory
+    boilerplate filtering, and normalized query-term coverage. Intentionally
+    does NOT rely on a global reranker score threshold.
+    """
+    is_contact_query = bool(_CONTACT_QUERY_RE.search(question))
+    signals = retrieval_signals if isinstance(retrieval_signals, dict) else {}
+    min_sem_dist = signals.get("min_semantic_distance")
+    has_sem_dist = bool(signals.get("has_semantic_distances")) and isinstance(
+        min_sem_dist, (int, float)
+    )
+    max_rer_score = signals.get("max_reranker_score")
+
+    parsed_blocks = _SOURCE_BLOCK_RE.findall(context) if context else []
+    block_texts = [content for _, content in parsed_blocks] if parsed_blocks else ([context] if context else [])
+
+    if is_contact_query:
+        usable_blocks = block_texts
+    else:
+        usable_blocks = [
+            text for text in block_texts
+            if not _is_contact_directory_block(text)
+        ]
+
+    q_terms = _question_evidence_terms(question)
+    usable_terms: set[str] = set()
+    for text in usable_blocks:
+        usable_terms |= _tokenize_for_overlap(text)
+    matched_terms = sorted(q_terms & usable_terms)
+
+    assessment: dict[str, Any] = {
+        "sufficient": True,
+        "reason": "sufficient",
+        "min_semantic_distance": float(min_sem_dist) if has_sem_dist else None,
+        "max_semantic_distance_threshold": max_semantic_distance,
+        "max_reranker_score": float(max_rer_score) if isinstance(max_rer_score, (int, float)) else None,
+        "is_contact_query": is_contact_query,
+        "total_blocks": len(block_texts),
+        "non_boilerplate_blocks": len(usable_blocks),
+        "query_terms": sorted(q_terms),
+        "matched_query_terms": matched_terms,
+    }
+
+    if has_sem_dist and float(min_sem_dist) > max_semantic_distance:
+        assessment["sufficient"] = False
+        assessment["reason"] = "semantic_distance_exceeded"
+        return assessment
+
+    if not usable_blocks:
+        assessment["sufficient"] = False
+        assessment["reason"] = "boilerplate_only_context"
+        return assessment
+
+    if q_terms and not matched_terms:
+        assessment["sufficient"] = False
+        assessment["reason"] = "no_query_term_overlap_in_non_boilerplate_context"
+        return assessment
+
+    return assessment
 
 
 def _parse_source_texts(context: str) -> dict[str, str]:
@@ -1099,6 +1212,7 @@ def _validate_citations(
     answer: str,
     sources: list[dict[str, Any]],
     context: str = "",
+    check_uncited_claims: bool = True,
 ) -> dict[str, Any]:
     """
     Validate citation IDs and run lightweight lexical claim-level checks.
@@ -1146,6 +1260,7 @@ def _validate_citations(
     cited_claim_count = 0
     abstention_claim_count = 0
     abstention_with_citations_count = 0
+    unsupported_claim_count = 0
 
     for claim_text in _split_claims(answer):
         claim_all_ids = _extract_source_ids(claim_text)
@@ -1194,6 +1309,7 @@ def _validate_citations(
         ]
 
         potential_misattribution = False
+        unsupported_claim = False
         if not is_abstention and claim_valid_ids and all_overlaps:
             best_cited_overlap = max(
                 all_overlaps.get(sid, 0.0)
@@ -1211,6 +1327,35 @@ def _validate_citations(
                     f"but {best_sources} has higher overlap ({best_overlap:.2f}). "
                     f"Claim: {claim_text[:120]}"
                 )
+            elif (
+                len(claim_terms) >= 2
+                and best_cited_overlap < UNSUPPORTED_CLAIM_MAX_OVERLAP
+                and best_overlap < UNSUPPORTED_CLAIM_MAX_OVERLAP
+            ):
+                unsupported_claim = True
+                unsupported_claim_count += 1
+                warnings.append(
+                    f"Unsupported citation (lexical heuristic): claim cites "
+                    f"{claim_valid_ids} (max overlap {best_cited_overlap:.2f}, "
+                    f"best across all sources {best_overlap:.2f}). "
+                    f"Claim: {claim_text[:120]}"
+                )
+        elif (
+            check_uncited_claims
+            and not is_abstention
+            and not claim_valid_ids
+            and not claim_invalid_ids
+            and len(claim_terms) >= 2
+            and all_overlaps
+            and best_overlap < UNSUPPORTED_CLAIM_MAX_OVERLAP
+        ):
+            unsupported_claim = True
+            unsupported_claim_count += 1
+            warnings.append(
+                f"Unsupported uncited claim (lexical heuristic): best overlap "
+                f"across all sources is {best_overlap:.2f}. "
+                f"Claim: {claim_text[:120]}"
+            )
 
         if claim_invalid_ids:
             warnings.append(
@@ -1225,7 +1370,9 @@ def _validate_citations(
             "invalid_citations": claim_invalid_ids,
             "cited_source_overlap": cited_overlap,
             "best_lexical_match_sources": best_sources,
+            "best_lexical_overlap": best_overlap,
             "potential_misattribution": potential_misattribution,
+            "unsupported_claim": unsupported_claim,
         })
 
     all_abstentions = bool(claims_output) and (abstention_claim_count == len(claims_output))
@@ -1236,8 +1383,10 @@ def _validate_citations(
         status = "abstained_no_citations"
     elif not cited_source_ids:
         status = "no_citations"
-    elif abstention_with_citations_count > 0 or any(
-        claim["potential_misattribution"] for claim in claims_output
+    elif (
+        abstention_with_citations_count > 0
+        or unsupported_claim_count > 0
+        or any(claim["potential_misattribution"] for claim in claims_output)
     ):
         status = "valid_ids_with_warnings"
     else:
@@ -1249,7 +1398,8 @@ def _validate_citations(
         "validation_scope": (
             "Verifies cited source IDs against supplied metadata, flags "
             "citations attached to abstention statements, and runs a "
-            "lightweight lexical token-overlap heuristic per claim. "
+            "lightweight lexical token-overlap heuristic per claim "
+            "(including near-zero-overlap unsupported claims). "
             "Does NOT guarantee factual entailment."
         ),
         "cited_source_ids": cited_source_ids,
@@ -1260,6 +1410,7 @@ def _validate_citations(
         "uncited_claim_count": len(claims_output) - cited_claim_count,
         "abstention_claim_count": abstention_claim_count,
         "abstention_with_citations_count": abstention_with_citations_count,
+        "unsupported_claim_count": unsupported_claim_count,
         "claims": claims_output,
         "warnings": warnings,
     }
@@ -1331,6 +1482,41 @@ def generate_answer(
             fault_table_filter["matched_columns"],
         )
     else:
+        evidence_assessment = assess_evidence_sufficiency(
+            question=question.strip(),
+            context=active_context,
+            retrieval_signals=context_data.get("retrieval_signals"),
+        )
+        if not evidence_assessment["sufficient"]:
+            logger.info(
+                "Abstaining before LLM call (reason=%s, min_semantic_distance=%s, "
+                "non_boilerplate_blocks=%d/%d, matched_terms=%s).",
+                evidence_assessment["reason"],
+                evidence_assessment["min_semantic_distance"],
+                evidence_assessment["non_boilerplate_blocks"],
+                evidence_assessment["total_blocks"],
+                evidence_assessment["matched_query_terms"],
+            )
+            citation_validation = _validate_citations(
+                answer=ABSTENTION_TEXT,
+                sources=[],
+                context="",
+            )
+            return {
+                "question": question.strip(),
+                "answer": ABSTENTION_TEXT,
+                "sources": [],
+                "cited_source_ids": [],
+                "invalid_citations": [],
+                "citation_validation": citation_validation,
+                "fault_table_filter": fault_table_filter,
+                "generation_mode": "abstained_insufficient_evidence",
+                "source_count": 0,
+                "chunk_count": 0,
+                "provider": "evidence_gate",
+                "model": "none",
+            }
+
         prompt = _build_user_prompt(
             question=question.strip(),
             context=active_context,
@@ -1366,7 +1552,55 @@ def generate_answer(
         answer=answer,
         sources=active_sources,
         context=active_context,
+        check_uncited_claims=(generation_mode == "llm"),
     )
+
+    # Enforce abstention if the LLM returned only unsupported claims with
+    # near-zero lexical overlap across all retrieved sources.
+    if generation_mode == "llm":
+        substantive_claims = [
+            claim
+            for claim in citation_validation["claims"]
+            if not claim["is_abstention"]
+        ]
+        all_substantive_unsupported = bool(substantive_claims) and all(
+            claim["unsupported_claim"] for claim in substantive_claims
+        )
+        if all_substantive_unsupported:
+            logger.warning(
+                "Overriding ungrounded LLM answer with abstention (%d/%d "
+                "substantive claim(s) had near-zero lexical overlap with all "
+                "retrieved sources).",
+                len(substantive_claims),
+                len(substantive_claims),
+            )
+            answer = ABSTENTION_TEXT
+            active_sources = []
+            generation_mode = "abstained_ungrounded_output"
+            citation_validation = _validate_citations(
+                answer=ABSTENTION_TEXT,
+                sources=[],
+                context="",
+            )
+        elif (
+            citation_validation["status"] == "abstained_no_citations"
+            or (
+                citation_validation["claim_count"] > 0
+                and citation_validation["abstention_claim_count"]
+                == citation_validation["claim_count"]
+                and citation_validation["abstention_with_citations_count"] > 0
+            )
+        ):
+            # Clean abstention responses expose no unrelated sources.
+            if citation_validation["abstention_with_citations_count"] > 0:
+                answer = ABSTENTION_TEXT
+                citation_validation = _validate_citations(
+                    answer=ABSTENTION_TEXT,
+                    sources=[],
+                    context="",
+                )
+            active_sources = []
+
     cited_sources = citation_validation["cited_source_ids"]
     invalid_citations = citation_validation["invalid_citations"]
 
@@ -1398,8 +1632,15 @@ def generate_answer(
         "fault_table_filter": fault_table_filter,
         "generation_mode": generation_mode,
         "source_count": len(active_sources),
-        "chunk_count": context_data.get("chunk_count", 0)
-        + fault_table_filter.get("siblings_added_count", 0),
+        "chunk_count": (
+            0
+            if generation_mode.startswith("abstained_") or (
+                generation_mode == "llm"
+                and citation_validation["status"] == "abstained_no_citations"
+            )
+            else context_data.get("chunk_count", 0)
+            + fault_table_filter.get("siblings_added_count", 0)
+        ),
         "provider": provider,
         "model": model,
     }

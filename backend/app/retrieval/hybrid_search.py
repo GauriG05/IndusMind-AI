@@ -49,10 +49,16 @@ def reciprocal_rank_fusion(
                 "rrf_score": 0.0,
                 "semantic_rank": None,
                 "bm25_rank": None,
+                "semantic_distance": None,
+                "bm25_score": None,
+                "bm25_matched_terms": [],
+                "bm25_query_term_count": None,
             }
 
         fused_results[chunk_id]["rrf_score"] += 1 / (k + rank)
         fused_results[chunk_id]["semantic_rank"] = rank
+        if "distance" in result and result["distance"] is not None:
+            fused_results[chunk_id]["semantic_distance"] = float(result["distance"])
 
     # Process BM25 search rankings
     for rank, result in enumerate(bm25_results, start=1):
@@ -67,10 +73,20 @@ def reciprocal_rank_fusion(
                 "rrf_score": 0.0,
                 "semantic_rank": None,
                 "bm25_rank": None,
+                "semantic_distance": None,
+                "bm25_score": None,
+                "bm25_matched_terms": [],
+                "bm25_query_term_count": None,
             }
 
         fused_results[chunk_id]["rrf_score"] += 1 / (k + rank)
         fused_results[chunk_id]["bm25_rank"] = rank
+        if "score" in result and result["score"] is not None:
+            fused_results[chunk_id]["bm25_score"] = float(result["score"])
+        if "matched_terms" in result and result["matched_terms"] is not None:
+            fused_results[chunk_id]["bm25_matched_terms"] = list(result["matched_terms"])
+        if "query_term_count" in result and result["query_term_count"] is not None:
+            fused_results[chunk_id]["bm25_query_term_count"] = int(result["query_term_count"])
 
     # Sort by combined RRF score
     ranked_results = sorted(
@@ -88,12 +104,13 @@ def hybrid_search(
     chunks: list[dict] | None = None,
     bm25=None,
     retrieval_top_k: int = RETRIEVAL_TOP_K,
+    collection=None,
 ) -> list[dict]:
     """
     Run semantic and BM25 search, then combine results.
 
-    Optionally accepts preloaded chunks and a prebuilt BM25 index so
-    batch callers can avoid rebuilding BM25 on every query.
+    Optionally accepts preloaded chunks, a prebuilt BM25 index, and a
+    ChromaDB collection so callers can avoid rebuilding/reopening them.
     """
 
     if not isinstance(query, str) or not query.strip():
@@ -121,6 +138,7 @@ def hybrid_search(
     semantic_results = semantic_search(
         query=query,
         top_k=retrieval_top_k,
+        collection=collection,
     )
 
     # Run BM25 search

@@ -16,13 +16,14 @@ from backend.app.vector_store.chroma_store import (
 )
 
 
-def semantic_search(query: str, top_k: int = 5) -> list[dict]:
+def semantic_search(query: str, top_k: int = 5, collection=None) -> list[dict]:
     """
     Search industrial document chunks using semantic similarity.
 
     Args:
         query: User's industrial maintenance question.
         top_k: Maximum number of results to retrieve.
+        collection: Optional pre-initialized ChromaDB collection to reuse.
 
     Returns:
         A list of matching chunks with metadata and distance.
@@ -38,9 +39,10 @@ def semantic_search(query: str, top_k: int = 5) -> list[dict]:
     # Step 1: Generate query embedding
     query_embedding = generate_query_embeddings([query])
 
-    # Step 2: Connect to ChromaDB
-    client = get_chroma_client()
-    collection = get_collection(client)
+    # Step 2: Reuse provided ChromaDB collection or open default client
+    if collection is None:
+        client = get_chroma_client()
+        collection = get_collection(client)
 
     # Step 3: Check collection
     total_records = collection.count()
