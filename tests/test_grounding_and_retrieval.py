@@ -403,3 +403,326 @@ def test_api_ask_returns_200_abstention_when_evidence_gate_rejects():
     assert body["cited_source_ids"] == []
     assert body["generation_mode"] == "abstained_insufficient_evidence"
     assert body["citation_validation"]["factual_verification_performed"] is False
+
+
+# ---------------------------------------------------------------------------
+# Cavitation row-level filtering & unrelated fault-table contamination
+# ---------------------------------------------------------------------------
+
+_KSB_P54_TABLE_BLOCK = (
+    "[S1]\n"
+    "Document: KSB GAMMA Pump Operation Installation Manual\n"
+    "Page: 54\n"
+    "Content:\n"
+    "Document: KSB GAMMA Pump Operation Installation Manual | Category: pumps | Page: 54 | Section: 8 Trouble-shooting\n\n"
+    "Legend: A=Pump discharge pressure is too low; B=Excessive discharge pressure; "
+    "C=Excessive flow rate; D=Insufficient flow rate; E=Excessive power consumption; "
+    "F=Pump is running, but does not deliver; G=Pump stops during operation; "
+    "H=Vibrations and noise during pump operation; I=Impermissible temperature increase in the pump; "
+    "J=Excessive bearing temperature; K=Excessive leakage at the shaft seal; "
+    "L=Motor is overloaded; M=Leakage at the pump.\n"
+    "Footnote 14): Pump pressure must be released before attempting to remedy faults on parts which are subjected to pressure.\n\n"
+    "| A | B | C | D | E | F | G | H | I | J | K | L | M | Possible causes | Remedy14) |\n"
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+    "| ✘ | - | - | ✘ | - | ✘ | ✘ | ✘ | - | - | - | - | - | Air intake at pump inlet | ▪ Correct suction conditions. ▪ R educe flow velocity at suction line inlet. ▪ Increase suction head. |\n"
+    "| - | - | - | - | - | - | - | ✘ | - | - | - | - | - | Cavitation (rattling noise) | ▪ Correct suction conditions. ▪ Check operating mode. ▪ Increase suction head. ▪ Install pump at a lower level. |\n"
+    "| - | - | - | - | - | - | - | ✘ | - | ✘ | - | - | - | Foundation not rigid enough | ▪ Check. ▪ Adjust. |\n"
+    "| ✘ | - | - | ✘ | - | ✘ | ✘ | ✘ | - | - | - | - | - | Impermissible parallel operation | ▪ Re-adjust to duty point. ▪ Adjust pump characteristic H. |\n"
+    "| - | - | - | - | - | - | - | ✘ | - | - | ✘ | - | - | Shaft is out of true. | ▪ Replace. |"
+)
+
+_GRUNDFOS_P23_CHUNK_1 = (
+    "[S2]\n"
+    "Document: Grundfos CR CRI CRN 037 75kW Installation Operating Manual\n"
+    "Page: 23\n"
+    "Content:\n"
+    "5.\nThe pump performance\nis not constant.\n"
+    "a)\nThe pump inlet pressure is too\nlow (cavitation).\nCheck the inlet conditions.\n"
+    "b)\nThe inlet pipe or pump is partly\nblocked by impurities.\nClean the inlet pipe or pump.\n"
+    "8.\nLeakage in shaft seal.\n"
+    "a)\nThe shaft seal is defective.\nReplace the shaft seal.\n"
+    "9."
+)
+
+_GRUNDFOS_P23_CHUNK_2 = (
+    "[S2]\n"
+    "Document: Grundfos CR CRI CRN 037 75kW Installation Operating Manual\n"
+    "Page: 23\n"
+    "Content:\n"
+    "8.\nLeakage in shaft seal.\n"
+    "a)\nThe shaft seal is defective.\nReplace the shaft seal.\n"
+    "9.\nNoise.\n"
+    "a)\nCavitation.\nCheck the inlet conditions.\n"
+    "b)\nThe pump does not rotate freely due to incorrect pump shaft position.\nAdjust the pump shaft.\n"
+    "Fault\nCause\nRemedy"
+)
+
+_KSB_P6_PREVENTION = (
+    "[S3]\n"
+    "Document: KSB GAMMA Pump Operation Installation Manual\n"
+    "Page: 6\n"
+    "Content:\n"
+    "▪ Do not throttle the flow rate on the suction side of the pump (to prevent cavitation damage)."
+)
+
+_CAVITATION_SOURCES = [
+    {"source_id": "S1", "document_id": "ksb", "document_name": "KSB GAMMA Pump Operation Installation Manual", "page_number": 54},
+    {"source_id": "S2", "document_id": "grundfos", "document_name": "Grundfos CR CRI CRN 037 75kW Installation Operating Manual", "page_number": 23},
+    {"source_id": "S3", "document_id": "ksb", "document_name": "KSB GAMMA Pump Operation Installation Manual", "page_number": 6},
+]
+
+
+def test_filter_fault_matrix_rows_isolates_cavitation_and_excludes_shaft_row():
+    filtered, info = ag.filter_fault_tables_for_query(
+        "What are the possible causes of cavitation in a centrifugal pump?",
+        _KSB_P54_TABLE_BLOCK,
+    )
+    assert info["applied"] is False  # keeps LLM path active
+    assert info["row_filtered"] is True
+    assert info["source_ids_row_filtered"] == ["S1"]
+    assert "cavitation" in info["matched_row_terms"]
+    assert "Cavitation (rattling noise)" in filtered
+    assert "Correct suction conditions." in filtered
+    assert "Increase suction head." in filtered
+    assert "Install pump at a lower level." in filtered
+    assert "H (Vibrations and noise during pump operation)" in filtered
+    assert "Footnote 14):" in filtered
+    # Unrelated rows and unrelated legend labels must be excluded.
+    assert "Shaft is out of true" not in filtered
+    assert "Foundation not rigid enough" not in filtered
+    assert "Impermissible parallel operation" not in filtered
+    assert "Air intake at pump inlet" not in filtered
+    assert "shaft seal" not in filtered.lower()
+    assert len(info["excluded_row_entries"]) == 4
+
+
+def test_filter_numbered_fault_block_isolates_cavitation_and_excludes_shaft_seal():
+    context = _GRUNDFOS_P23_CHUNK_1 + "\n\n" + _GRUNDFOS_P23_CHUNK_2
+    filtered, info = ag.filter_fault_tables_for_query(
+        "What are the possible causes of cavitation in a centrifugal pump?",
+        context,
+    )
+    assert info["row_filtered"] is True
+    assert "The pump inlet pressure is too low (cavitation). Check the inlet conditions." in filtered
+    assert "Noise. a) Cavitation. Check the inlet conditions." in filtered
+    assert "Leakage in shaft seal" not in filtered
+    assert "Replace the shaft seal" not in filtered
+    assert "incorrect pump shaft position" not in filtered
+    assert "blocked by impurities" not in filtered
+
+
+def test_build_user_prompt_for_cavitation_contains_no_shaft_leakage():
+    context = "\n\n".join([_KSB_P54_TABLE_BLOCK, _GRUNDFOS_P23_CHUNK_1, _GRUNDFOS_P23_CHUNK_2, _KSB_P6_PREVENTION])
+    prompt = ag._build_user_prompt(
+        "What are the possible causes of cavitation in a centrifugal pump?",
+        context,
+        _CAVITATION_SOURCES,
+    )
+    assert "Cavitation (rattling noise)" in prompt
+    assert "inlet pressure is too low (cavitation)" in prompt
+    assert "Do not throttle the flow rate on the suction side" in prompt
+    assert "Shaft is out of true" not in prompt
+    assert "Replace the shaft seal" not in prompt
+    assert "shaft seal" not in prompt.lower()
+
+
+def test_validate_citations_flags_excluded_row_leak_even_with_valid_id():
+    context = "\n\n".join([_KSB_P54_TABLE_BLOCK, _GRUNDFOS_P23_CHUNK_2])
+    filtered, info = ag.filter_fault_tables_for_query(
+        "What are the possible causes of cavitation in a centrifugal pump?",
+        context,
+    )
+    val = ag._validate_citations(
+        "Shaft is out of true: Replace the shaft seal. [S1]",
+        _CAVITATION_SOURCES[:2],
+        filtered,
+        excluded_fault_rows=info["excluded_row_entries"],
+        matched_row_terms=info["matched_row_terms"],
+    )
+    assert val["status"] == "valid_ids_with_warnings"
+    assert val["factual_verification_performed"] is False
+    assert val["unrelated_claim_count"] == 1
+    assert val["claims"][0]["unrelated_fault_leak"] is True
+    assert any("Unrelated fault-table row leaked" in w for w in val["warnings"])
+
+
+def test_generate_answer_strips_leaked_shaft_is_out_of_true_claim():
+    context = "\n\n".join([_KSB_P54_TABLE_BLOCK, _GRUNDFOS_P23_CHUNK_1, _GRUNDFOS_P23_CHUNK_2, _KSB_P6_PREVENTION])
+    context_data = {
+        "context": context,
+        "sources": _CAVITATION_SOURCES,
+        "source_count": 3,
+        "chunk_count": 4,
+    }
+    mocked_llm = (
+        "- Pump inlet pressure is too low (cavitation); remedy: check the inlet conditions. [S2]\n"
+        "- Cavitation (rattling noise) is listed with remedies: Correct suction conditions. Check operating mode. Increase suction head. Install pump at a lower level. [S1]\n"
+        "- Shaft is out of true: Replace the shaft seal. [S1]"
+    )
+    with patch.object(ag, "_call_ollama", return_value=mocked_llm), \
+         patch.object(ag.settings, "llm_provider", "ollama"):
+        result = ag.generate_answer(
+            "What are the possible causes of cavitation in a centrifugal pump?",
+            context_data,
+            deterministic_row_synthesis=False,
+        )
+
+    assert "Shaft is out of true" not in result["answer"]
+    assert "Replace the shaft seal" not in result["answer"]
+    assert "inlet pressure is too low" in result["answer"]
+    assert "Correct suction conditions." in result["answer"]
+    assert result["citation_validation"]["unrelated_claim_count"] == 0
+    assert result["citation_validation"]["factual_verification_performed"] is False
+
+
+def test_generate_answer_abstains_when_only_excluded_fault_row_leaked():
+    context_data = {
+        "context": _KSB_P54_TABLE_BLOCK,
+        "sources": [_CAVITATION_SOURCES[0]],
+        "source_count": 1,
+        "chunk_count": 1,
+    }
+    with patch.object(ag, "_call_ollama", return_value="- Shaft is out of true: Replace the shaft seal. [S1]"), \
+         patch.object(ag.settings, "llm_provider", "ollama"):
+        result = ag.generate_answer(
+            "What are the possible causes of cavitation in a centrifugal pump?",
+            context_data,
+            deterministic_row_synthesis=False,
+        )
+
+    assert result["answer"] == ag.ABSTENTION_TEXT
+    assert result["sources"] == []
+    assert result["source_count"] == 0
+    assert result["cited_source_ids"] == []
+    assert result["generation_mode"] == "abstained_ungrounded_output"
+    assert result["citation_validation"]["status"] == "abstained_no_citations"
+
+
+def test_cavitation_row_filter_preserves_deterministic_vibration_mode():
+    context_data = {
+        "context": _KSB_P54_TABLE_BLOCK,
+        "sources": [{"source_id": "S1", "document_id": "synthetic_ksb", "document_name": "KSB Manual", "page_number": 54}],
+        "source_count": 1,
+        "chunk_count": 1,
+    }
+    with patch.object(ag, "_call_ollama", side_effect=AssertionError("LLM must not be called")):
+        result = ag.generate_answer(
+            "What are the causes of excessive vibration in an industrial pump?",
+            context_data,
+        )
+    assert result["generation_mode"] == "deterministic_fault_table"
+    assert result["provider"] == "deterministic_table_filter"
+    # Both cavitation and shaft-out-of-true are legitimately marked in column H (vibrations/noise).
+    assert "Cavitation (rattling noise)" in result["answer"]
+    assert "Shaft is out of true." in result["answer"]
+    assert result["citation_validation"]["status"] == "valid_ids_only"
+
+
+def test_cavitation_answer_completeness_structure_dedup_and_citations():
+    ksb_p6_with_noise = (
+        "[S3]\n"
+        "Document: KSB GAMMA Pump Operation Installation Manual\n"
+        "Page: 6\n"
+        "Content:\n"
+        "c).\n\n"
+        "▪ Observe the minimum flow rate and maximum flow rate indicated in the data sheet\n"
+        "or product literature (to prevent overheating, mechanical seal damage, cavitation\n"
+        "damage, bearing damage, etc).\n\n"
+        "▪ Do not throttle the flow rate on the suction side of the pump (to prevent cavitation\n"
+        "damage).\n\n"
+        "▪ Consult the manufacturer about any use or mode of operation not described in the\n"
+        "data sheet or product literature.\n"
+        "2.4\n"
+        "Personnel qualification and training\n"
+        "All personnel involved must be fully qualified."
+    )
+    doe_p24 = (
+        "[S4]\n"
+        "Document: DOE Motor and Drive System Sourcebook\n"
+        "Page: 24\n"
+        "Content:\n"
+        "Centrifugal pumps are the type most commonly used, primarily because they are low in cost."
+    )
+    sources = list(_CAVITATION_SOURCES) + [
+        {"source_id": "S4", "document_id": "doe", "document_name": "DOE Motor and Drive System Sourcebook", "page_number": 24}
+    ]
+    context_data = {
+        "context": "\n\n".join([_KSB_P54_TABLE_BLOCK, _GRUNDFOS_P23_CHUNK_1, _GRUNDFOS_P23_CHUNK_2, ksb_p6_with_noise, doe_p24]),
+        "sources": sources,
+        "source_count": 4,
+        "chunk_count": 5,
+    }
+
+    with patch.object(ag, "_call_ollama", side_effect=AssertionError("LLM must not be called")), \
+         patch.object(ag, "_call_groq", side_effect=AssertionError("LLM must not be called")):
+        result = ag.generate_answer(
+            "What are the possible causes of cavitation in a centrifugal pump?",
+            context_data,
+        )
+
+    assert result["generation_mode"] == "deterministic_row_filtered_fault"
+    assert result["provider"] == "deterministic_row_filter"
+    answer = result["answer"]
+
+    # Section separation
+    assert "Causes / Associated Conditions:" in answer
+    assert "Remedies:" in answer
+    assert "Prevention Guidance:" in answer
+    assert answer.index("Causes / Associated Conditions:") < answer.index("Remedies:") < answer.index("Prevention Guidance:")
+
+    # Grundfos p23 low inlet pressure associated with cavitation [S2]
+    assert "The pump inlet pressure is too low (cavitation)" in answer
+    assert "not as a cause of cavitation itself" in answer
+    assert "[S2]" in answer
+
+    # All four KSB p54 remedies accurately cited to [S1]
+    for remedy in (
+        "Correct suction conditions. [S1]",
+        "Check operating mode. [S1]",
+        "Increase suction head. [S1]",
+        "Install pump at a lower level. [S1]",
+    ):
+        assert remedy in answer
+
+    # Footnote 14 deterministically cites [S1]
+    assert "Footnote 14):" in answer and "[S1]" in answer.split("Footnote 14):")[1].splitlines()[0]
+
+    # KSB p6 suction-side throttling prevention clearly labeled and cited [S3]
+    prevention_section = answer.split("Prevention Guidance:")[1]
+    assert "Do not throttle the flow rate on the suction side of the pump (to prevent cavitation damage). [S3]" in prevention_section
+    assert "Observe the minimum flow rate and maximum flow rate" in prevention_section
+    assert "[S3]" in prevention_section
+
+    # Deduplication: "Check the inlet conditions." must appear once
+    assert answer.count("Check the inlet conditions.") == 1
+
+    # No unrelated leakage or generic manufacturer advice
+    assert "Shaft is out of true" not in answer
+    assert "Replace the shaft seal" not in answer
+    assert "shaft seal" not in answer.lower()
+    assert "Consult the manufacturer" not in answer
+    assert "Personnel qualification" not in answer
+    assert "low in cost" not in answer
+
+    # Citations validated honestly
+    assert set(result["cited_source_ids"]) == {"S1", "S2", "S3"}
+    assert "S4" not in result["cited_source_ids"]
+    assert result["invalid_citations"] == []
+    assert result["citation_validation"]["unrelated_claim_count"] == 0
+    assert result["citation_validation"]["status"] == "valid_ids_only"
+    assert result["citation_validation"]["factual_verification_performed"] is False
+
+
+def test_extract_relevant_prose_items_drops_unrelated_bullets_and_deduplicates():
+    context = (
+        "[S3]\nDocument: KSB Manual\nPage: 6\nContent:\n"
+        "▪ Do not throttle the flow rate on the suction side of the pump (to prevent cavitation damage).\n\n"
+        "▪ Do not throttle the flow rate on the suction side of the pump (to prevent cavitation damage).\n\n"
+        "▪ Consult the manufacturer about any use or mode of operation.\n"
+        "2.4\nPersonnel qualification and training."
+    )
+    prevention, other = ag._extract_relevant_prose_items(context, ["cavitation"], skip_source_ids={"S1", "S2"})
+    assert len(prevention) == 1
+    assert prevention[0][0] == "S3"
+    assert "Do not throttle the flow rate on the suction side" in prevention[0][1]
+    assert other == []

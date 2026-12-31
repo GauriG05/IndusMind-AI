@@ -104,6 +104,18 @@ _FAULT_MATCH_STOPWORDS = _STOPWORDS | {
     "issue", "issues", "fault", "faults", "pump", "motor", "equipment",
     "recommended", "value", "values",
 }
+_FAULT_ROW_GENERIC_TERMS = _FAULT_MATCH_STOPWORDS | {
+    "possible", "prevent", "preventing", "prevention", "remedy", "remedies",
+    "symptom", "symptoms", "centrifugal", "operation", "operating", "check",
+    "high", "low", "excessive", "insufficient", "normal", "incorrect", "wrong",
+    "unit", "system", "increase", "decrease", "reduce", "damage", "risk",
+    "related", "associated", "affected",
+}
+_EXCLUDED_ROW_LEAK_OVERLAP = 0.60
+_EXCLUDED_ROW_MIN_SHARED_TERMS = 2
+_NUMBERED_FAULT_HEADER_RE = re.compile(r"^\d+\.$")
+_SUB_ENTRY_MARKER_RE = re.compile(r"^[a-z]\)$")
+_CAUSE_COL_HINT_RE = re.compile(r"\b(?:cause|causes|fault|symptom|description)\b", re.IGNORECASE)
 _MISATTRIBUTION_MIN_BEST_OVERLAP = 0.40
 _MISATTRIBUTION_MAX_CITED_OVERLAP = 0.30
 _MISATTRIBUTION_GAP = 0.35
@@ -398,6 +410,353 @@ def _match_question_to_legend_columns(
     return [code for code in candidate_codes if code in selected_set]
 
 
+def _row_filter_tokens(text: str) -> set[str]:
+    """Extract normalized discriminating tokens for row-level fault filtering."""
+    raw = re.findall(r"[a-z0-9]+", text.lower())
+    return {
+        _normalize_match_token(tok)
+        for tok in raw
+        if len(tok) > 2 and tok not in _FAULT_ROW_GENERIC_TERMS
+    }
+
+
+def _filter_fault_matrix_rows_by_query(
+    question: str,
+    source_id: str,
+    block_lines: list[str],
+    table_start: int,
+    table_end: int,
+    headers: list[str],
+    parsed_rows: list[list[str]],
+    mark_indices: list[int],
+    legend: dict[str, str],
+) -> tuple[list[str], dict[str, Any]] | None:
+    """Filter a fault-matrix block to rows matching a specific query term.
+
+    Only invoked when legend-column matching found no confident column match.
+    Preserves the LLM path (sets applied=False, row_filtered=True) so other
+    retrieved sources remain eligible for synthesis while unrelated rows and
+    unrelated legend entries are removed from the prompt view.
+    """
+    q_terms = _row_filter_tokens(question)
+    if not q_terms or len(parsed_rows) < 2:
+        return None
+
+    mark_index_set = set(mark_indices)
+    non_mark_indices = [i for i in range(len(headers)) if i not in mark_index_set]
+    cause_indices = [i for i in non_mark_indices if _CAUSE_COL_HINT_RE.search(headers[i])]
+    search_indices = cause_indices if cause_indices else non_mark_indices
+    if not search_indices:
+        return None
+
+    row_term_sets: list[set[str]] = []
+    term_row_freq: dict[str, int] = {}
+    for row in parsed_rows:
+        row_text = " ".join(row[i] for i in search_indices if row[i])
+        terms = _row_filter_tokens(row_text)
+        row_term_sets.append(terms)
+        for tok in terms:
+            term_row_freq[tok] = term_row_freq.get(tok, 0) + 1
+
+    discriminating_terms = {
+        tok
+        for tok in q_terms
+        if 0 < term_row_freq.get(tok, 0) < len(parsed_rows)
+    }
+    if not discriminating_terms:
+        return None
+
+    matched_indices = [
+        idx
+        for idx, terms in enumerate(row_term_sets)
+        if terms & discriminating_terms
+    ]
+    if not matched_indices or len(matched_indices) == len(parsed_rows):
+        return None
+
+    matched_index_set = set(matched_indices)
+    included_lines: list[str] = []
+    excluded_rows: list[dict[str, Any]] = []
+    row_filtered_entries: list[dict[str, Any]] = []
+    used_marked_codes: list[str] = []
+    selected_text_parts: list[str] = []
+
+    for row_idx, row in enumerate(parsed_rows):
+        row_num = row_idx + 1
+        cause_text = " ".join(row[i] for i in search_indices if row[i]).strip()
+        if row_idx in matched_index_set:
+            marked_cols = [headers[i] for i in mark_indices if row[i] in _MARK_SYMBOLS]
+            for code in marked_cols:
+                if code not in used_marked_codes:
+                    used_marked_codes.append(code)
+            marked_labels = [
+                f"{code} ({legend[code]})" if code in legend else code
+                for code in marked_cols
+            ]
+            fields = {
+                headers[i]: row[i]
+                for i in non_mark_indices
+                if row[i]
+            }
+            detail_parts = [f"{header}: {value}" for header, value in fields.items()]
+            selected_text_parts.extend(f"{h} {v}" for h, v in fields.items())
+            col_note = (
+                f"Listed under column(s): {', '.join(marked_labels)}"
+                if marked_labels
+                else "No marked columns"
+            )
+            included_lines.append(
+                f"- [{source_id}] Row {row_num} ({col_note}) | " + " | ".join(detail_parts)
+            )
+            remedy_list: list[str] = []
+            for header, value in fields.items():
+                if "remedy" in header.lower():
+                    cleaned_val = _clean_display_text(value)
+                    parts = [p.strip() for p in re.split(r"[▪•]\s*", cleaned_val) if p.strip()]
+                    remedy_list.extend(parts)
+            row_filtered_entries.append({
+                "kind": "matrix",
+                "source_id": source_id,
+                "row_number": row_num,
+                "marked_labels": marked_labels,
+                "cause_text": _clean_display_text(cause_text),
+                "remedies": remedy_list,
+            })
+        else:
+            row_overlap_terms = _tokenize_for_overlap(cause_text)
+            excluded_rows.append({
+                "source_id": source_id,
+                "row_number": row_num,
+                "cause_text": cause_text,
+                "terms": sorted(row_overlap_terms),
+            })
+
+    selected_text = " ".join(selected_text_parts)
+    matched_footnotes = [
+        ln.strip()
+        for ln in block_lines
+        if _FOOTNOTE_DEF_RE.match(ln.strip())
+        and _FOOTNOTE_DEF_RE.match(ln.strip()).group(1) in selected_text
+    ]
+    # Remove full unrelated Legend line(s) so excluded fault labels (e.g. shaft seal)
+    # do not leak into the prompt context alongside the filtered row(s).
+    prefix_lines = [
+        ln for ln in block_lines[:table_start]
+        if not _LEGEND_LINE_RE.match(ln.strip())
+        and (
+            not _FOOTNOTE_DEF_RE.match(ln.strip())
+            or _FOOTNOTE_DEF_RE.match(ln.strip()).group(1) in selected_text
+        )
+    ]
+    suffix_lines = [
+        ln for ln in block_lines[table_end:]
+        if not _FOOTNOTE_DEF_RE.match(ln.strip())
+        or _FOOTNOTE_DEF_RE.match(ln.strip()).group(1) in selected_text
+    ]
+
+    matched_term_list = sorted(discriminating_terms)
+    header_line = (
+        f"QUERY-FILTERED FAULT-TABLE ROWS (matching term(s): {', '.join(matched_term_list)}; "
+        f"excluded {len(excluded_rows)} unrelated row(s)):"
+    )
+    updated_block = (
+        prefix_lines
+        + [header_line]
+        + included_lines
+        + suffix_lines
+    )
+    info: dict[str, Any] = {
+        "source_id": source_id,
+        "applied": False,
+        "row_filtered": True,
+        "matched_columns": [],
+        "matched_legend": {c: legend[c] for c in used_marked_codes if c in legend},
+        "rows_included": len(included_lines),
+        "rows_excluded": len(excluded_rows),
+        "selected_rows": [],
+        "row_filtered_entries": row_filtered_entries,
+        "excluded_row_entries": excluded_rows,
+        "matched_row_terms": matched_term_list,
+        "footnotes": matched_footnotes,
+        "footnote_sources": {fn: source_id for fn in matched_footnotes},
+        "reason": "row_filtered",
+    }
+    return updated_block, info
+
+
+def _filter_numbered_fault_block(
+    question: str,
+    source_id: str,
+    block_lines: list[str],
+) -> tuple[list[str], dict[str, Any]] | None:
+    """Filter plain-text numbered troubleshooting lists (e.g., Fault / a) / b)) by query term.
+
+    Returns None whenever the block does not cleanly match a numbered
+    troubleshooting structure or when query terms do not select a strict subset.
+    """
+    q_terms = _row_filter_tokens(question)
+    if not q_terms:
+        return None
+
+    # Locate the content section inside an [Sx] block.
+    content_idx = 0
+    for idx, ln in enumerate(block_lines):
+        if ln.strip().lower() == "content:":
+            content_idx = idx + 1
+            break
+
+    body_lines = block_lines[content_idx:]
+    sub_marker_count = sum(1 for ln in body_lines if _SUB_ENTRY_MARKER_RE.match(ln.strip()))
+    fault_marker_count = sum(1 for ln in body_lines if _NUMBERED_FAULT_HEADER_RE.match(ln.strip()))
+    has_fcr_header = (
+        any(ln.strip().lower() == "fault" for ln in body_lines)
+        and any(ln.strip().lower() == "cause" for ln in body_lines)
+        and any(ln.strip().lower() == "remedy" for ln in body_lines)
+    )
+    if sub_marker_count < 2 or (fault_marker_count < 2 and not has_fcr_header):
+        return None
+
+    # Parse numbered fault headers and lettered sub-entries.
+    entries: list[dict[str, Any]] = []
+    current_fault_num: str | None = None
+    current_fault_title_lines: list[str] = []
+    current_entry: dict[str, Any] | None = None
+    in_fault_title = False
+
+    def _flush_entry() -> None:
+        nonlocal current_entry
+        if current_entry is not None:
+            entries.append(current_entry)
+            current_entry = None
+
+    for raw_ln in body_lines:
+        stripped = raw_ln.strip()
+        if not stripped:
+            continue
+        if stripped.lower() in {"fault", "cause", "remedy"}:
+            _flush_entry()
+            in_fault_title = False
+            continue
+        if _NUMBERED_FAULT_HEADER_RE.match(stripped):
+            _flush_entry()
+            current_fault_num = stripped
+            current_fault_title_lines = []
+            in_fault_title = True
+            continue
+        if _SUB_ENTRY_MARKER_RE.match(stripped):
+            _flush_entry()
+            in_fault_title = False
+            current_entry = {
+                "fault_num": current_fault_num,
+                "fault_title": " ".join(current_fault_title_lines).strip(),
+                "marker": stripped,
+                "lines": [],
+            }
+            continue
+        if in_fault_title:
+            current_fault_title_lines.append(stripped)
+        elif current_entry is not None:
+            current_entry["lines"].append(stripped)
+
+    _flush_entry()
+
+    if len(entries) < 2:
+        return None
+
+    entry_term_sets: list[set[str]] = []
+    term_freq: dict[str, int] = {}
+    for entry in entries:
+        text = " ".join(entry["lines"])
+        terms = _row_filter_tokens(text)
+        entry_term_sets.append(terms)
+        for tok in terms:
+            term_freq[tok] = term_freq.get(tok, 0) + 1
+
+    discriminating_terms = {
+        tok for tok in q_terms if 0 < term_freq.get(tok, 0) < len(entries)
+    }
+    if not discriminating_terms:
+        return None
+
+    matched_indices = [
+        idx for idx, terms in enumerate(entry_term_sets) if terms & discriminating_terms
+    ]
+    if not matched_indices or len(matched_indices) == len(entries):
+        return None
+
+    matched_set = set(matched_indices)
+    included_lines: list[str] = []
+    excluded_rows: list[dict[str, Any]] = []
+    row_filtered_entries: list[dict[str, Any]] = []
+    remedy_lead_re = re.compile(
+        r"^(?:check|clean|repair|replace|adjust|change|increase|decrease|reduce|"
+        r"correct|install|verify|remove|re-align|re-adjust|see)\b",
+        re.IGNORECASE,
+    )
+
+    for idx, entry in enumerate(entries):
+        entry_text = " ".join(entry["lines"]).strip()
+        if idx in matched_set:
+            if entry["fault_num"] and entry["fault_title"]:
+                label = f"Fault {entry['fault_num']} {entry['fault_title']} {entry['marker']}"
+            elif entry["fault_num"]:
+                label = f"Fault {entry['fault_num']} {entry['marker']}"
+            else:
+                label = entry["marker"]
+            included_lines.append(f"- [{source_id}] {label} {entry_text}")
+
+            sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", entry_text) if s.strip()]
+            cause_parts: list[str] = []
+            remedy_parts: list[str] = []
+            for sent in sentences:
+                if cause_parts and remedy_lead_re.match(sent):
+                    remedy_parts.append(sent)
+                elif remedy_parts:
+                    remedy_parts.append(sent)
+                else:
+                    cause_parts.append(sent)
+            row_filtered_entries.append({
+                "kind": "numbered",
+                "source_id": source_id,
+                "fault_num": entry["fault_num"],
+                "fault_title": entry["fault_title"].rstrip("."),
+                "marker": entry["marker"],
+                "cause_text": _clean_display_text(" ".join(cause_parts).strip()),
+                "remedies": [_clean_display_text(r) for r in remedy_parts],
+            })
+        else:
+            leak_text = f"{entry['fault_title']} {entry_text}".strip()
+            excluded_rows.append({
+                "source_id": source_id,
+                "row_number": idx + 1,
+                "cause_text": leak_text,
+                "terms": sorted(_tokenize_for_overlap(leak_text)),
+            })
+
+    matched_term_list = sorted(discriminating_terms)
+    header_line = (
+        f"QUERY-FILTERED TROUBLESHOOTING ENTRIES (matching term(s): {', '.join(matched_term_list)}; "
+        f"excluded {len(excluded_rows)} unrelated entry/entries):"
+    )
+    updated_block = block_lines[:content_idx] + [header_line] + included_lines
+    info: dict[str, Any] = {
+        "source_id": source_id,
+        "applied": False,
+        "row_filtered": True,
+        "matched_columns": [],
+        "matched_legend": {},
+        "rows_included": len(included_lines),
+        "rows_excluded": len(excluded_rows),
+        "selected_rows": [],
+        "row_filtered_entries": row_filtered_entries,
+        "excluded_row_entries": excluded_rows,
+        "matched_row_terms": matched_term_list,
+        "footnotes": [],
+        "reason": "numbered_list_row_filtered",
+    }
+    return updated_block, info
+
+
 def _filter_fault_matrix_block(
     question: str,
     source_id: str,
@@ -406,16 +765,20 @@ def _filter_fault_matrix_block(
     """Deterministically filter one [Sx] block if it holds a confident fault matrix.
 
     Falls back cleanly to unmodified block lines if legend is missing, table
-    rows are malformed, or the question does not confidently map to a column.
+    rows are malformed, or the question does not confidently map to a column
+    or discriminating row term.
     """
     info: dict[str, Any] = {
         "source_id": source_id,
         "applied": False,
+        "row_filtered": False,
         "matched_columns": [],
         "matched_legend": {},
         "rows_included": 0,
         "rows_excluded": 0,
         "selected_rows": [],
+        "excluded_row_entries": [],
+        "matched_row_terms": [],
         "footnotes": [],
         "reason": None,
     }
@@ -423,6 +786,9 @@ def _filter_fault_matrix_block(
     block_text = "\n".join(block_lines)
     legend = _parse_legend_line(block_text)
     if not legend:
+        numbered_result = _filter_numbered_fault_block(question, source_id, block_lines)
+        if numbered_result is not None:
+            return numbered_result
         info["reason"] = "no_legend"
         return block_lines, info
 
@@ -474,6 +840,19 @@ def _filter_fault_matrix_block(
         candidate_codes=candidate_codes,
     )
     if not matched_codes:
+        row_result = _filter_fault_matrix_rows_by_query(
+            question=question,
+            source_id=source_id,
+            block_lines=block_lines,
+            table_start=table_start,
+            table_end=table_end,
+            headers=headers,
+            parsed_rows=parsed_rows,
+            mark_indices=mark_indices,
+            legend=legend,
+        )
+        if row_result is not None:
+            return row_result
         info["reason"] = "no_confident_column_match"
         return block_lines, info
 
@@ -574,17 +953,23 @@ def filter_fault_tables_for_query(
     """
     summary: dict[str, Any] = {
         "applied": False,
+        "row_filtered": False,
         "matched_columns": [],
         "matched_legend": {},
         "rows_included": 0,
         "rows_excluded": 0,
         "selected_rows": [],
+        "row_filtered_entries": [],
+        "excluded_row_entries": [],
+        "matched_row_terms": [],
         "footnotes": [],
+        "footnote_sources": {},
         "source_ids_filtered": [],
+        "source_ids_row_filtered": [],
         "fallback_blocks": [],
         "blocks": [],
     }
-    if not context or "|" not in context:
+    if not context:
         return context, summary
 
     # Split context into [Sx] blocks while keeping exact separators.
@@ -620,6 +1005,20 @@ def filter_fault_tables_for_query(
                 if fn_line not in seen_footnotes:
                     seen_footnotes.add(fn_line)
                     summary["footnotes"].append(fn_line)
+            rebuilt_parts.append("\n".join(new_lines) + ("\n" * trailing_newlines))
+        elif block_info.get("row_filtered"):
+            summary["row_filtered"] = True
+            summary["source_ids_row_filtered"].append(source_id)
+            summary["row_filtered_entries"].extend(block_info.get("row_filtered_entries", []))
+            summary["excluded_row_entries"].extend(block_info.get("excluded_row_entries", []))
+            for fn_line in block_info.get("footnotes", []):
+                if fn_line not in seen_footnotes:
+                    seen_footnotes.add(fn_line)
+                    summary["footnotes"].append(fn_line)
+            summary["footnote_sources"].update(block_info.get("footnote_sources", {}))
+            for tok in block_info.get("matched_row_terms", []):
+                if tok not in summary["matched_row_terms"]:
+                    summary["matched_row_terms"].append(tok)
             rebuilt_parts.append("\n".join(new_lines) + ("\n" * trailing_newlines))
         else:
             summary["fallback_blocks"].append(source_id)
@@ -778,6 +1177,188 @@ def expand_fault_table_siblings(
     return expanded_context, expanded_sources, expanded_filter
 
 
+_PREVENTION_TEXT_RE = re.compile(
+    r"\b(?:to prevent|prevent\w*|do not|avoid|observe)\b",
+    re.IGNORECASE,
+)
+_SECTION_NUM_LINE_RE = re.compile(r"^\d+\.\d+(?:\.\d+)?$")
+
+
+def _extract_relevant_prose_items(
+    context: str,
+    matched_row_terms: list[str],
+    skip_source_ids: set[str],
+) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """Extract deduplicated bullets/sentences matching row terms from prose blocks.
+
+    Returns (prevention_items, other_context_items) as lists of (source_id, text).
+    Drops unrelated bullets (e.g., generic manufacturer advice) and unrelated blocks.
+    """
+    term_set = {_normalize_match_token(t) for t in matched_row_terms if t}
+    if not term_set or not context:
+        return [], []
+
+    prevention: list[tuple[str, str]] = []
+    other_context: list[tuple[str, str]] = []
+    seen_norm: set[str] = set()
+
+    for source_id, content in _SOURCE_BLOCK_RE.findall(context):
+        if source_id in skip_source_ids or "|" in content:
+            continue
+        cleaned = _clean_display_text(content)
+        # Split on bullet markers; stop trailing bullet text at numbered headings.
+        candidates: list[str] = []
+        if "▪" in cleaned or "•" in cleaned:
+            raw_parts = re.split(r"(?:^|\n)\s*[▪•]\s+", cleaned)
+            for part in raw_parts[1:]:
+                kept: list[str] = []
+                for ln in part.splitlines():
+                    s = ln.strip()
+                    if not s:
+                        if kept:
+                            break
+                        continue
+                    if _SECTION_NUM_LINE_RE.match(s):
+                        break
+                    kept.append(s)
+                if kept:
+                    candidates.append(" ".join(kept))
+        else:
+            collapsed = " ".join(ln.strip() for ln in cleaned.splitlines() if ln.strip())
+            candidates.extend(s.strip() for s in re.split(r"(?<=[.!?])\s+", collapsed) if s.strip())
+
+        for item in candidates:
+            item_terms = _tokenize_for_overlap(item)
+            if not (item_terms & term_set):
+                continue
+            norm_key = re.sub(r"\s+", " ", item.lower()).strip().rstrip(".")
+            if norm_key in seen_norm:
+                continue
+            seen_norm.add(norm_key)
+            if _PREVENTION_TEXT_RE.search(item):
+                prevention.append((source_id, item))
+            else:
+                other_context.append((source_id, item))
+
+    return prevention, other_context
+
+
+def _format_deterministic_row_filtered_answer(
+    fault_table_filter: dict[str, Any],
+    context: str,
+) -> str:
+    """Build a structured, deduplicated, citation-exact answer from row-filtered evidence."""
+    matched_terms = fault_table_filter.get("matched_row_terms", [])
+    entries = fault_table_filter.get("row_filtered_entries", [])
+    skip_ids = set(fault_table_filter.get("source_ids_row_filtered", []))
+    footnotes = fault_table_filter.get("footnotes", [])
+    term_label = ", ".join(matched_terms) if matched_terms else "the requested fault"
+
+    cause_items: list[tuple[bool, str, str]] = []  # (is_bare_self_entry, dedup_key, formatted_line)
+    remedy_items: list[tuple[str, str]] = []
+    seen_causes: set[str] = set()
+    seen_remedies: set[str] = set()
+    footnote_source_by_marker: dict[str, str] = {}
+
+    for entry in entries:
+        sid = entry["source_id"]
+        cause_text = entry.get("cause_text", "").strip()
+        cause_clean = cause_text.rstrip(".")
+
+        if entry["kind"] == "numbered":
+            fault_num = entry.get("fault_num") or ""
+            fault_title = entry.get("fault_title") or ""
+            context_ref = f"Fault {fault_num} ({fault_title})" if fault_title else f"Fault {fault_num}".strip()
+            bare_terms = _row_filter_tokens(cause_clean)
+            is_bare = bool(bare_terms) and bare_terms <= set(matched_terms)
+            if is_bare:
+                line = (
+                    f"- {cause_clean} is listed as a cause under {context_ref} "
+                    f"(not as a cause of {term_label} itself) [{sid}]"
+                )
+            else:
+                line = f"- {cause_clean} — associated under {context_ref} [{sid}]"
+        else:
+            marked_labels = entry.get("marked_labels", [])
+            col_desc = ", ".join(marked_labels) if marked_labels else "the fault table"
+            is_bare = True
+            line = (
+                f"- {cause_clean} is listed as a cause under {col_desc} "
+                f"(not as a cause of {term_label} itself) [{sid}]"
+            )
+            for fn_marker in re.findall(r"\d+\)", " ".join(entry.get("remedies", []))):
+                footnote_source_by_marker.setdefault(fn_marker, sid)
+
+        cause_key = re.sub(r"\s+", " ", f"{sid}:{cause_clean}".lower())
+        if cause_key not in seen_causes:
+            seen_causes.add(cause_key)
+            cause_items.append((is_bare, cause_key, line))
+
+        for rem in entry.get("remedies", []):
+            rem_clean = rem.strip()
+            if not rem_clean:
+                continue
+            if not rem_clean.endswith((".", "!", "?")):
+                rem_clean += "."
+            rem_key = re.sub(r"\s+", " ", rem_clean.lower()).rstrip(".")
+            if rem_key not in seen_remedies:
+                seen_remedies.add(rem_key)
+                remedy_items.append((rem_key, f"- {rem_clean} [{sid}]"))
+
+    prevention_items, other_prose_items = _extract_relevant_prose_items(
+        context=context,
+        matched_row_terms=matched_terms,
+        skip_source_ids=skip_ids,
+    )
+
+    lines = [
+        f"Matching evidence for {term_label} from the retrieved manuals:",
+        "",
+    ]
+
+    if cause_items:
+        lines.append("Causes / Associated Conditions:")
+        # Present specific associated conditions before bare term-as-cause entries.
+        cause_items.sort(key=lambda item: (item[0], item[1]))
+        lines.extend(line for _, _, line in cause_items)
+        lines.append("")
+
+    if remedy_items:
+        lines.append("Remedies:")
+        lines.extend(line for _, line in remedy_items)
+        lines.append("")
+
+    if prevention_items:
+        lines.append("Prevention Guidance:")
+        for sid, text in prevention_items:
+            lines.append(f"- {text} [{sid}]")
+        lines.append("")
+
+    if other_prose_items:
+        lines.append("Additional Related Notes:")
+        for sid, text in other_prose_items:
+            lines.append(f"- {text} [{sid}]")
+        lines.append("")
+
+    if footnotes:
+        fn_source_map = fault_table_filter.get("footnote_sources", {})
+        ordered_skip_ids = fault_table_filter.get("source_ids_row_filtered", [])
+        for fn_line in footnotes:
+            fn_sid = fn_source_map.get(fn_line)
+            if not fn_sid:
+                fn_match = _FOOTNOTE_DEF_RE.match(fn_line)
+                fn_sid = (
+                    footnote_source_by_marker.get(fn_match.group(1))
+                    if fn_match
+                    else None
+                )
+            if not fn_sid and ordered_skip_ids:
+                fn_sid = ordered_skip_ids[0]
+            lines.append(f"{fn_line} [{fn_sid}]" if fn_sid else fn_line)
+
+    return "\n".join(lines).strip()
+
+
 def _format_deterministic_fault_answer(
     fault_table_filter: dict[str, Any],
     sources: list[dict[str, Any]],
@@ -915,7 +1496,7 @@ QUESTION:
 
 RULES:
 1. Cite the exact source ID (e.g. [S1], [S2]) beside each factual statement that appears in that source. Never reuse one source ID for facts from a different source.
-2. If a block shows DETERMINISTICALLY FILTERED FAULT-TABLE ROWS, explain ONLY those included rows (preserve remedies). Never re-add excluded rows. Otherwise, for multi-column mark tables, follow the EXPLICIT ROW-TO-COLUMN MAPPING and include a row only when its target column is Marked. If column codes lack a legend, state that the legend is missing.
+2. If a block shows DETERMINISTICALLY FILTERED FAULT-TABLE ROWS, QUERY-FILTERED FAULT-TABLE ROWS, or QUERY-FILTERED TROUBLESHOOTING ENTRIES, use ONLY those included entries (preserve remedies). Never add unrelated fault rows, causes, or remedies. Otherwise, for multi-column mark tables, follow the EXPLICIT ROW-TO-COLUMN MAPPING and include a row only when its target column is Marked. If column codes lack a legend, state that the legend is missing.
 3. Only report a phone number, price, value, spec, model number, or interval when the context explicitly connects it to what was asked.
 4. Preserve exact units, technical wording, and all relevant remedy actions from the retrieved manuals. Distinguish symptoms, causes, and remedies—never list the asked phenomenon as a cause of itself. Do not add outside knowledge.
 5. If the requested information is missing from the context, reply that it is not available in the retrieved manuals, with NO source citations attached.
@@ -1213,6 +1794,8 @@ def _validate_citations(
     sources: list[dict[str, Any]],
     context: str = "",
     check_uncited_claims: bool = True,
+    excluded_fault_rows: list[dict[str, Any]] | None = None,
+    matched_row_terms: list[str] | None = None,
 ) -> dict[str, Any]:
     """
     Validate citation IDs and run lightweight lexical claim-level checks.
@@ -1261,6 +1844,13 @@ def _validate_citations(
     abstention_claim_count = 0
     abstention_with_citations_count = 0
     unsupported_claim_count = 0
+    unrelated_claim_count = 0
+    excluded_rows = excluded_fault_rows or []
+    matched_row_term_set = {
+        _normalize_match_token(t)
+        for t in (matched_row_terms or [])
+        if t
+    }
 
     for claim_text in _split_claims(answer):
         claim_all_ids = _extract_source_ids(claim_text)
@@ -1310,6 +1900,28 @@ def _validate_citations(
 
         potential_misattribution = False
         unsupported_claim = False
+        unrelated_fault_leak = False
+        if not is_abstention and claim_terms and excluded_rows:
+            if not (matched_row_term_set and (claim_terms & matched_row_term_set)):
+                for ex_row in excluded_rows:
+                    ex_terms = set(ex_row.get("terms") or [])
+                    if not ex_terms:
+                        continue
+                    shared = claim_terms & ex_terms
+                    if (
+                        len(shared) >= _EXCLUDED_ROW_MIN_SHARED_TERMS
+                        and (len(shared) / len(ex_terms)) >= _EXCLUDED_ROW_LEAK_OVERLAP
+                    ):
+                        unrelated_fault_leak = True
+                        unrelated_claim_count += 1
+                        warnings.append(
+                            f"Unrelated fault-table row leaked (lexical heuristic): "
+                            f"claim matches excluded row '{ex_row.get('cause_text', '')[:80]}' "
+                            f"without referencing {sorted(matched_row_term_set)}. "
+                            f"Claim: {claim_text[:120]}"
+                        )
+                        break
+
         if not is_abstention and claim_valid_ids and all_overlaps:
             best_cited_overlap = max(
                 all_overlaps.get(sid, 0.0)
@@ -1373,6 +1985,7 @@ def _validate_citations(
             "best_lexical_overlap": best_overlap,
             "potential_misattribution": potential_misattribution,
             "unsupported_claim": unsupported_claim,
+            "unrelated_fault_leak": unrelated_fault_leak,
         })
 
     all_abstentions = bool(claims_output) and (abstention_claim_count == len(claims_output))
@@ -1386,6 +1999,7 @@ def _validate_citations(
     elif (
         abstention_with_citations_count > 0
         or unsupported_claim_count > 0
+        or unrelated_claim_count > 0
         or any(claim["potential_misattribution"] for claim in claims_output)
     ):
         status = "valid_ids_with_warnings"
@@ -1399,8 +2013,8 @@ def _validate_citations(
             "Verifies cited source IDs against supplied metadata, flags "
             "citations attached to abstention statements, and runs a "
             "lightweight lexical token-overlap heuristic per claim "
-            "(including near-zero-overlap unsupported claims). "
-            "Does NOT guarantee factual entailment."
+            "(including near-zero-overlap unsupported claims and leaked "
+            "excluded fault-table rows). Does NOT guarantee factual entailment."
         ),
         "cited_source_ids": cited_source_ids,
         "invalid_citations": invalid_citations,
@@ -1411,6 +2025,7 @@ def _validate_citations(
         "abstention_claim_count": abstention_claim_count,
         "abstention_with_citations_count": abstention_with_citations_count,
         "unsupported_claim_count": unsupported_claim_count,
+        "unrelated_claim_count": unrelated_claim_count,
         "claims": claims_output,
         "warnings": warnings,
     }
@@ -1420,6 +2035,7 @@ def generate_answer(
     question: str,
     context_data: dict[str, Any],
     expand_siblings: bool = True,
+    deterministic_row_synthesis: bool = True,
 ) -> dict[str, Any]:
     """
     Generate a grounded answer from prepared retrieval context.
@@ -1517,43 +2133,124 @@ def generate_answer(
                 "model": "none",
             }
 
-        prompt = _build_user_prompt(
-            question=question.strip(),
-            context=active_context,
-            sources=active_sources,
-            filtered_context=filtered_context,
-        )
-
-        provider = settings.llm_provider
-        model = (
-            settings.ollama_model
-            if provider == "ollama"
-            else settings.groq_model
-        )
-        generation_mode = "llm"
-
-        logger.info(
-            "Generating answer using provider: %s",
-            provider,
-        )
-
-        if provider == "ollama":
-            answer = _call_ollama(prompt)
-
-        elif provider == "groq":
-            answer = _call_groq(prompt)
-
-        else:
-            raise AnswerGenerationError(
-                f"Unsupported LLM provider: {provider}"
+        if (
+            deterministic_row_synthesis
+            and fault_table_filter.get("row_filtered")
+            and fault_table_filter.get("row_filtered_entries")
+        ):
+            answer = _format_deterministic_row_filtered_answer(
+                fault_table_filter=fault_table_filter,
+                context=active_context,
             )
+            provider = "deterministic_row_filter"
+            model = "none"
+            generation_mode = "deterministic_row_filtered_fault"
+            logger.info(
+                "Generated deterministic row-filtered troubleshooting answer "
+                "(%d matched entry/entries, terms=%s; LLM bypassed).",
+                len(fault_table_filter["row_filtered_entries"]),
+                fault_table_filter["matched_row_terms"],
+            )
+        else:
+            prompt = _build_user_prompt(
+                question=question.strip(),
+                context=active_context,
+                sources=active_sources,
+                filtered_context=filtered_context,
+            )
+
+            provider = settings.llm_provider
+            model = (
+                settings.ollama_model
+                if provider == "ollama"
+                else settings.groq_model
+            )
+            generation_mode = "llm"
+
+            logger.info(
+                "Generating answer using provider: %s",
+                provider,
+            )
+
+            if provider == "ollama":
+                answer = _call_ollama(prompt)
+
+            elif provider == "groq":
+                answer = _call_groq(prompt)
+
+            else:
+                raise AnswerGenerationError(
+                    f"Unsupported LLM provider: {provider}"
+                )
+
+    use_row_filtered_validation = bool(fault_table_filter.get("row_filtered")) and (
+        generation_mode in {"llm", "deterministic_row_filtered_fault"}
+    )
+    validation_context = filtered_context if use_row_filtered_validation else active_context
+    excluded_rows_for_validation = (
+        fault_table_filter.get("excluded_row_entries")
+        if use_row_filtered_validation
+        else None
+    )
+    matched_row_terms_for_validation = (
+        fault_table_filter.get("matched_row_terms")
+        if use_row_filtered_validation
+        else None
+    )
 
     citation_validation = _validate_citations(
         answer=answer,
         sources=active_sources,
-        context=active_context,
+        context=validation_context,
         check_uncited_claims=(generation_mode == "llm"),
+        excluded_fault_rows=excluded_rows_for_validation,
+        matched_row_terms=matched_row_terms_for_validation,
     )
+
+    # Strip any claim that leaked an excluded unrelated fault-table row.
+    if generation_mode == "llm" and citation_validation["unrelated_claim_count"] > 0:
+        leaked_texts = {
+            claim["text"]
+            for claim in citation_validation["claims"]
+            if claim["unrelated_fault_leak"]
+        }
+        kept_lines: list[str] = []
+        for raw_line in answer.splitlines():
+            stripped_bullet = re.sub(r"^(?:[-*•]|\d+[.)])\s+", "", raw_line.strip()).strip()
+            if stripped_bullet in leaked_texts or raw_line.strip() in leaked_texts:
+                continue
+            cleaned_line = raw_line
+            for leaked in leaked_texts:
+                if leaked in cleaned_line:
+                    cleaned_line = cleaned_line.replace(leaked, "")
+            cleaned_line = re.sub(r"\s{2,}", " ", cleaned_line).strip()
+            if cleaned_line or not raw_line.strip():
+                kept_lines.append(cleaned_line if cleaned_line else raw_line)
+        cleaned_answer = "\n".join(kept_lines).strip()
+        logger.warning(
+            "Removed %d leaked unrelated fault-table claim(s) from LLM answer.",
+            len(leaked_texts),
+        )
+        revalidated = _validate_citations(
+            answer=cleaned_answer,
+            sources=active_sources,
+            context=validation_context,
+            check_uncited_claims=True,
+            excluded_fault_rows=excluded_rows_for_validation,
+            matched_row_terms=matched_row_terms_for_validation,
+        ) if cleaned_answer else None
+        if not cleaned_answer or not revalidated["claims"]:
+            answer = ABSTENTION_TEXT
+            active_sources = []
+            generation_mode = "abstained_ungrounded_output"
+            citation_validation = _validate_citations(
+                answer=ABSTENTION_TEXT,
+                sources=[],
+                context="",
+            )
+        else:
+            answer = cleaned_answer
+            citation_validation = revalidated
 
     # Enforce abstention if the LLM returned only unsupported claims with
     # near-zero lexical overlap across all retrieved sources.
