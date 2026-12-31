@@ -20,3 +20,6 @@ httpx>=0.27.0
 # Backend API
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
+
+# Workflow orchestration
+langgraph==1.3.6

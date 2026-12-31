@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.api import main as api_main
 from backend.app.generation import answer_generator as ag
+from backend.app.workflows import industrial_graph as ig
 from backend.app.retrieval.bm25_search import (
     BM25_STOPWORDS,
     bm25_search,
@@ -357,8 +358,8 @@ def test_api_ask_returns_200_abstention_with_empty_sources_when_no_chunks():
          patch.object(api_main, "get_collection", return_value=mock_collection), \
          patch.object(api_main, "load_chunks", return_value=[{"chunk_id": "c1", "content": "test"}]), \
          patch.object(api_main, "build_bm25_index", return_value=(MagicMock(), [])), \
-         patch.object(api_main, "hybrid_search", return_value=[]) as mock_hybrid, \
-         patch.object(api_main, "rerank_results", return_value=[]):
+         patch.object(ig, "hybrid_search", return_value=[]) as mock_hybrid, \
+         patch.object(ig, "rerank_results", return_value=[]):
         with TestClient(api_main.app) as client:
             resp = client.post("/ask", json={"question": "What is the capital of Japan?"})
 
@@ -389,8 +390,8 @@ def test_api_ask_returns_200_abstention_when_evidence_gate_rejects():
          patch.object(api_main, "get_collection", return_value=mock_collection), \
          patch.object(api_main, "load_chunks", return_value=[{"chunk_id": "c_jp", "content": _GRUNDFOS_JAPAN_DIRECTORY}]), \
          patch.object(api_main, "build_bm25_index", return_value=(MagicMock(), [])), \
-         patch.object(api_main, "hybrid_search", return_value=[fake_chunk]), \
-         patch.object(api_main, "rerank_results", return_value=[fake_chunk]), \
+         patch.object(ig, "hybrid_search", return_value=[fake_chunk]), \
+         patch.object(ig, "rerank_results", return_value=[fake_chunk]), \
          patch.object(ag, "_call_ollama", side_effect=AssertionError("LLM must not be called")):
         with TestClient(api_main.app) as client:
             resp = client.post("/ask", json={"question": "What is the capital of Japan?"})
