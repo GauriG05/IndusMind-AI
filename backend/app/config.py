@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 # ---------------------------------------------------------------------------
@@ -37,6 +37,12 @@ class Settings(BaseModel):
     ollama_model: str = Field(default="qwen2.5:3b-instruct")
     groq_api_key: str = Field(default="")
     groq_model: str = Field(default="")
+
+    # API / CORS configuration
+    cors_allowed_origins: list[str] = Field(
+        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
+    )
+    cors_allow_credentials: bool = Field(default=False)
 
     # Project directories
     project_root: Path = Field(default_factory=_resolve_project_root)
@@ -70,6 +76,15 @@ class Settings(BaseModel):
             )
 
         return value
+
+    @model_validator(mode="after")
+    def validate_cors_settings(self) -> "Settings":
+        """Disallow wildcard origins when CORS credentials are enabled."""
+        if self.cors_allow_credentials and "*" in self.cors_allowed_origins:
+            raise ValueError(
+                "CORS_ALLOWED_ORIGINS cannot contain '*' when CORS_ALLOW_CREDENTIALS is true."
+            )
+        return self
 
     @classmethod
     def from_env(cls, project_root: Path | None = None) -> "Settings":
@@ -123,6 +138,20 @@ class Settings(BaseModel):
             ),
             groq_api_key=os.getenv("GROQ_API_KEY", ""),
             groq_model=os.getenv("GROQ_MODEL", ""),
+
+            # API / CORS
+            cors_allowed_origins=[
+                origin.strip()
+                for origin in os.getenv(
+                    "CORS_ALLOWED_ORIGINS",
+                    "http://localhost:3000,http://127.0.0.1:3000",
+                ).split(",")
+                if origin.strip()
+            ],
+            cors_allow_credentials=os.getenv(
+                "CORS_ALLOW_CREDENTIALS",
+                "false",
+            ).strip().lower() in {"1", "true", "yes"},
 
             # Project paths
             project_root=root,
